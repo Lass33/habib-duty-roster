@@ -1,5 +1,5 @@
 rules_version = '2';
-// Duty roster security rules (v16): several hospitals, heads of department, part-time applicants, leave, jobs, patient booking.
+// Duty roster security rules (v20): several hospitals, heads of department, part-time applicants, leave, jobs, patient booking.
 // The main hospital keeps its data at the top level (as before); other hospitals live under /hospitals/{id}/.
 // Super admin (meta/owner): everything in every hospital. Hospital admin: only their hospital.
 // Employee: only their own doctor's row, and not in locked months. Viewer: read only.
@@ -22,6 +22,9 @@ service cloud.firestore {
     function receptionOf(h) { return active() && me().role == 'reception' && myHosp() == h; }
     function hrOf(h) { return active() && me().role == 'hr' && myHosp() == h; }
     function anyHr() { return active() && me().role == 'hr'; }
+    function storeOf(h) { return active() && me().role == 'store' && myHosp() == h; }
+    function maintOf(h) { return active() && me().role == 'maint' && myHosp() == h; }
+    function buyerOf(h) { return adminOf(h) || storeOf(h) || headOf(h) || maintOf(h); }
     function memberOf(h) { return isSuper() || (active() && myHosp() == h); }
     function mainCfg() { return /databases/$(database)/documents/app/config; }
     function hospCfg(h) { return /databases/$(database)/documents/hospitals/$(h)/app/config; }
@@ -113,6 +116,41 @@ service cloud.firestore {
     match /stats/{ym} {
       allow read: if adminOf('main');
       allow create, update: if signedIn();
+    }
+    // ----- v20 ERP: staff records, inventory, purchasing
+    match /hrrec/{sid} {
+      allow read: if adminOf('main') || hrOf('main') || ((empOf('main') || headOf('main')) && me().get('staff', '') == sid);
+      allow write: if adminOf('main') || hrOf('main');
+      match /{sub}/{fid} {
+        allow read: if adminOf('main') || hrOf('main') || ((empOf('main') || headOf('main')) && me().get('staff', '') == sid);
+        allow write: if adminOf('main') || hrOf('main');
+      }
+    }
+    match /items/{id} {
+      allow read: if buyerOf('main');
+      allow write: if adminOf('main') || storeOf('main');
+    }
+    match /moves/{id} {
+      allow read: if adminOf('main') || storeOf('main');
+      allow create: if (adminOf('main') || storeOf('main')) && request.resource.data.by == request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /sreq/{id} {
+      allow read: if adminOf('main') || storeOf('main') || headOf('main') || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if buyerOf('main') && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'pending';
+      allow update: if adminOf('main') || storeOf('main');
+      allow delete: if adminOf('main') || (signedIn() && resource.data.uid == request.auth.uid && resource.data.status == 'pending');
+    }
+    match /pr/{id} {
+      allow read: if buyerOf('main');
+      allow create: if buyerOf('main') && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'pending';
+      allow update: if adminOf('main') || (storeOf('main') && resource.data.status in ['approved', 'ordered']
+        && request.resource.data.status in ['ordered', 'received']);
+      allow delete: if adminOf('main') || (signedIn() && resource.data.uid == request.auth.uid && resource.data.status == 'pending');
+    }
+    match /suppliers/{id} {
+      allow read: if buyerOf('main');
+      allow write: if adminOf('main') || storeOf('main');
     }
     match /jobs/{id} {
       allow read: if true;
@@ -236,6 +274,41 @@ service cloud.firestore {
       match /stats/{ym} {
         allow read: if adminOf(h);
         allow create, update: if signedIn();
+      }
+      // ----- v20 ERP: staff records, inventory, purchasing
+      match /hrrec/{sid} {
+        allow read: if adminOf(h) || hrOf(h) || ((empOf(h) || headOf(h)) && me().get('staff', '') == sid);
+        allow write: if adminOf(h) || hrOf(h);
+        match /{sub}/{fid} {
+          allow read: if adminOf(h) || hrOf(h) || ((empOf(h) || headOf(h)) && me().get('staff', '') == sid);
+          allow write: if adminOf(h) || hrOf(h);
+        }
+      }
+      match /items/{id} {
+        allow read: if buyerOf(h);
+        allow write: if adminOf(h) || storeOf(h);
+      }
+      match /moves/{id} {
+        allow read: if adminOf(h) || storeOf(h);
+        allow create: if (adminOf(h) || storeOf(h)) && request.resource.data.by == request.auth.uid;
+        allow update, delete: if false;
+      }
+      match /sreq/{id} {
+        allow read: if adminOf(h) || storeOf(h) || headOf(h) || (signedIn() && resource.data.uid == request.auth.uid);
+        allow create: if buyerOf(h) && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'pending';
+        allow update: if adminOf(h) || storeOf(h);
+        allow delete: if adminOf(h) || (signedIn() && resource.data.uid == request.auth.uid && resource.data.status == 'pending');
+      }
+      match /pr/{id} {
+        allow read: if buyerOf(h);
+        allow create: if buyerOf(h) && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'pending';
+        allow update: if adminOf(h) || (storeOf(h) && resource.data.status in ['approved', 'ordered']
+          && request.resource.data.status in ['ordered', 'received']);
+        allow delete: if adminOf(h) || (signedIn() && resource.data.uid == request.auth.uid && resource.data.status == 'pending');
+      }
+      match /suppliers/{id} {
+        allow read: if buyerOf(h);
+        allow write: if adminOf(h) || storeOf(h);
       }
       match /jobs/{id} {
         allow read: if true;

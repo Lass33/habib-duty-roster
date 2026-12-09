@@ -237,6 +237,30 @@ html.dark .rs.pending{background:#3a2a10;color:#ffd79a}html.dark .rs.approved{ba
  .f{grid-template-columns:1fr}.days label{padding:0 12px}
  .toast{bottom:calc(14px + env(safe-area-inset-bottom));border-radius:14px;width:max-content;max-width:calc(100vw - 24px);text-align:center}
  .swaps li{font-size:13px}.ct{font-size:12px}}
+
+/* v21: one size for buttons, fields and titles */
+.modp button:not(.icon):not(.link):not(.chipx):not(.bedt),#ov .box button:not(.icon):not(.link):not(.bedt),.rtools button,.topbar button.pri{min-height:40px;font-size:14px;font-weight:500;border-radius:10px;padding:0 16px;min-width:0}
+.tacts button,.modp .tacts button{min-height:34px;font-size:13px;padding:0 12px}
+.modp input:not([type=checkbox]):not([type=radio]),.modp select,#ov .box input:not([type=checkbox]):not([type=radio]),#ov .box select{min-height:40px;font-size:14px;border-radius:10px}
+.modh h2,.ptitle{font:600 18px/1.25 inherit;text-transform:none;letter-spacing:0}
+.modp h3,#ov .box h3{font-size:15px;font-weight:600}
+.hint{font-size:12px}
+.sgrp{letter-spacing:.02em;font-size:12px;font-weight:600;text-transform:none;padding:14px 12px 4px}
+.cdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.erlist{display:grid;gap:10px;margin:10px 0 16px}
+.erc,.otc{border:1px solid var(--line);border-left:5px solid var(--line);border-radius:0 12px 12px 0;padding:10px 12px;background:var(--card)}
+.otc{border-left-color:var(--red)}.otx{opacity:.55}
+.erh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.erh svg{width:15px;height:15px;vertical-align:-3px;margin-right:3px}
+.erb{margin:4px 0;font-size:14px}.erm{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:13px;margin-bottom:6px}
+.esi{color:#fff;font-weight:700;border-radius:6px;min-width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;font-size:13px}
+.tagx{font-size:12px;padding:2px 8px;border-radius:6px;background:var(--soft)}
+.kmini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 12px}@media(min-width:900px){.kmini{grid-template-columns:repeat(6,minmax(0,1fr))}}.kpi{background:var(--soft);border-radius:10px;padding:8px 10px;min-width:0}.kpi small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kpi small{display:block;font-size:12px;color:var(--mut)}.kpi b{font-size:22px}
+.bedg{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;margin:6px 0 16px}
+.bedt{display:flex!important;flex-direction:column;align-items:flex-start!important;gap:2px!important;min-height:92px!important;padding:8px 10px!important;border:1.5px solid;border-radius:12px!important;background:var(--card);text-align:left;font-weight:400!important;justify-content:flex-start!important}
+.bedt .bedn{font-weight:600;font-size:15px}.bedt small{font-size:11px;color:var(--mut)}.bedt .beds{font-size:12px;font-weight:600}
+.otg{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}.otcol{display:grid;gap:8px;align-content:start}.otcol h3{margin:0}
+@media(max-width:700px){.topbar .hsel{max-width:112px;min-width:0}.topbar .ptitle{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+.chkr{display:flex;gap:12px;flex-wrap:wrap;margin:4px 0 6px;font-size:13px}
 </style>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
@@ -341,9 +365,9 @@ const deptName=id=>((S.depts||[]).find(d=>d.id===id)||{}).name||'';
 const LEAVE_DEF=[{id:'annual',name:'Annual',days:30,code:'AL'},{id:'sick',name:'Sick',days:15,code:''},{id:'emergency',name:'Emergency',days:5,code:''},{id:'study',name:'Study',days:5,code:''}];
 const leaveTypes=()=>S.leaveTypes&&S.leaveTypes.length?S.leaveTypes:LEAVE_DEF;
 const leaveName=id=>(leaveTypes().find(x=>x.id===id)||{name:id}).name;
-const PERMS=[['today','See who is on duty today and tomorrow'],['avail','See and edit availability'],['leave','Approve leave requests'],['jobs','Manage job postings and applications'],['booking','See patient appointments']];
-const PERM_DEF={head:{today:true,avail:true,leave:true,jobs:true,booking:false},employee:{today:true,avail:true,leave:false,jobs:false,booking:true},reception:{today:true,avail:false,leave:false,jobs:false,booking:true},hr:{today:false,avail:false,leave:false,jobs:true,booking:false},store:{today:false},maint:{today:true},viewer:{}};
-const BASE_ROLES=[['head','Head of department'],['employee','Doctor'],['reception','Receptionist'],['hr','HR / recruitment'],['store','Store officer'],['maint','Maintenance / biomedical'],['viewer','Viewer']];
+const PERMS=[['today','See who is on duty today and tomorrow'],['avail','See and edit availability'],['leave','Approve leave requests'],['jobs','Manage job postings and applications'],['booking','See patient appointments'],['er','Use the ER board'],['beds','Use the bed map'],['ot','Use the operating theatre schedule'],['hr','See staff records of their department']];
+const PERM_DEF={head:{today:true,avail:true,leave:true,jobs:true,booking:false,er:true,beds:true,ot:true,hr:true},employee:{today:true,avail:true,leave:false,jobs:false,booking:true,er:true,beds:true,ot:true},nurse:{today:true,er:true,beds:true,ot:true},reception:{today:true,avail:false,leave:false,jobs:false,booking:true,er:true},hr:{today:false,avail:false,leave:false,jobs:true,booking:false},store:{today:false},maint:{today:true,beds:true},viewer:{}};
+const BASE_ROLES=[['head','Head of department'],['employee','Doctor'],['reception','Receptionist'],['hr','HR / recruitment'],['store','Store officer'],['maint','Maintenance / biomedical'],['nurse','Nurse'],['viewer','Viewer']];
 const cRoles=()=>S.roles||[];const cRole=id=>cRoles().find(r=>r.id===id);
 const perm=(r,k)=>{const p=(S.perms&&S.perms[r])||{};if(p[k]!=null)return !!p[k];if(r.startsWith('c_')){const c=cRole(r.slice(2));return c?perm(c.base,k):false}return !!(PERM_DEF[r]||{})[k]};
 const roleKey=()=>meDoc&&meDoc.crole&&cRole(meDoc.crole)?'c_'+meDoc.crole:role;
@@ -375,16 +399,17 @@ function tabList(){const t=[['roster','cal','Roster']];
  if(!isRec())t.push(['jobs','brief','Jobs']);
  if((S.booking&&(role==='admin'||can('booking')))||isRec())t.push(['booking','heart',isRec()||role==='admin'?'Front desk':'Booking']);
  if(role==='admin')t.push(['stats','chart','Analytics']);
- if(role==='admin'||role==='hr'||((role==='employee'||role==='head')&&myStaff))t.push(['hr','user',role==='admin'||role==='hr'?'Staff records':'My file']);
- if(erpBuyer()){t.push(['stock','box','Inventory']);t.push(['buy','brief','Purchasing'])}
+ if(role==='admin'||role==='hr'||(role==='head'&&can('hr'))||((role==='employee'||role==='head')&&myStaff))t.push(['hr','user',role==='admin'||role==='hr'||(role==='head'&&can('hr'))?'Staff records':'My file']);
+ if(can('er'))t.push(['er','pulse','ER board']);if(can('beds'))t.push(['beds','bed','Beds']);if(can('ot'))t.push(['ot','knife','Operating theatre']);
+ if(erpBuyer()){t.push(['stock','box','Inventory']);t.push(['buy','brief','Purchasing'])}else if(role==='nurse')t.push(['stock','box','Supplies'])
  if(role==='employee'||role==='admin'){t.push(['patients','user','Patients']);t.push(['reports','tag','Reports'])}
  return t}
-function modHTML(){switch(view){case'home':return homeHTML();case'patients':return patientsHTML();case'reports':return reportsHTML();case'today':return todayHTML();case'avail':return availHTML();case'leave':return leaveHTML();case'jobs':return jobsHTML();case'booking':return deskHTML();case'stats':return statsHTML();case'hr':return hrHTML();case'stock':return stockHTML();case'buy':return buyHTML()}return ''}
+function modHTML(){switch(view){case'home':return homeHTML();case'patients':return patientsHTML();case'reports':return reportsHTML();case'today':return todayHTML();case'avail':return availHTML();case'leave':return leaveHTML();case'jobs':return jobsHTML();case'booking':return deskHTML();case'stats':return statsHTML();case'hr':return hrHTML();case'stock':return stockHTML();case'buy':return buyHTML();case'er':return erHTML();case'beds':return bedsHTML();case'ot':return otHTML()}return ''}
 function modAfter(){const k=view+'|'+HID+'|'+role;if(MOD.key===k)return;modStop();MOD.key=k;
  const sub=(q,fn)=>MOD.unsubs.push(fb.onSnapshot(q,s=>{fn(s);modRefresh()},e=>{console.warn(view,e);MOD.err=fbErr(e);modRefresh()}));
  const col=p=>fb.collection(fs,HP(p));MOD.err='';
  if(!fb||!authUser)return;
- if(erpAfter(sub,col))return;
+ if(erpAfter(sub,col)||clinAfter(sub,col))return;
  if(view==='home'){sub(col('avail'),q=>{MOD.avail={};q.forEach(d=>MOD.avail[d.id]=d.data());MOD.availOk=1});
   if(role==='admin'||role==='head')sub(fb.query(col('leave'),fb.where('status','in',['pending','approved'])),q=>{MOD.leave={};q.forEach(d=>MOD.leave[d.id]={...d.data(),_id:d.id});MOD.lvPend=Object.values(MOD.leave).filter(l=>l.status==='pending').length});
   else sub(fb.query(col('leave'),fb.where('uid','==',authUser.uid)),q=>{MOD.leave={};q.forEach(d=>MOD.leave[d.id]={...d.data(),_id:d.id})});
@@ -690,17 +715,17 @@ document.addEventListener('change',async e=>{const t=e.target;if(t.id==='ptH'){P
 function applyBrand(){const b=/^#[0-9a-f]{6}$/i.test(S.brand||'')?S.brand:'#0E7490',r=document.documentElement.style;
  if(dark()){r.setProperty('--red',`color-mix(in srgb, ${b} 55%, white)`);r.setProperty('--redh',`color-mix(in srgb, ${b} 40%, white)`);r.setProperty('--redsoft',`color-mix(in srgb, ${b} 28%, #1c1c20)`)}
  else{r.setProperty('--red',b);r.setProperty('--redh',`color-mix(in srgb, ${b} 80%, black)`);r.setProperty('--redsoft',`color-mix(in srgb, ${b} 12%, white)`)}}
-const PAGE_T={hr:'Staff records',stock:'Inventory',buy:'Purchasing',home:'Dashboard',stats:'Analytics',roster:'Roster',today:'Today',avail:'Availability',leave:'Leave',jobs:'Jobs',booking:'Booking',patients:'Patients',reports:'Reports'};
+const PAGE_T={er:'ER board',beds:'Beds',ot:'Operating theatre',hr:'Staff records',stock:'Inventory',buy:'Purchasing',home:'Dashboard',stats:'Analytics',roster:'Roster',today:'Today',avail:'Availability',leave:'Leave',jobs:'Jobs',booking:'Booking',patients:'Patients',reports:'Reports'};
 function navList(){if(!authUser||!meDoc||role==='viewer')return [];return [['home','grid','Dashboard'],...tabList()]}
 const navLabel=(k,l)=>k==='roster'?T('tab_roster'):k==='patients'?T('tab_patients'):k==='reports'?T('tab_reports'):esc(L(l));
 function sideHTML(){const N=navList();if(!N.length)return '';const badge=n=>n?`<span class="badge">${n}</span>`:'';
  const adm=role==='hr'?[['applBtn','user',esc(L('Applicants'))+badge(applPending())]]:isAdmin()?[['usersBtn','users',T('b_users')],['setupBtn','gear',esc(L('Hospital setup'))],['setBtn','gear',T('b_settings')],...(live&&authUser?[['reqInbox','swap',esc(L('Requests'))+badge(pendingCount())]]:[]),['applBtn','user',esc(L('Applicants'))+badge(applPending())],['logBtn','list',esc(L('Activity log'))],...(isOwner?[['hospBtn','home2',esc(L('Hospitals'))]]:[])]:[];
  return `<aside class="side" aria-label="Menu"><div class="sbrand"><img src="${logo()}" alt=""><div><b>${esc(hospName(HID)!=='Main hospital'?hospName(HID):(S.dept||hospName(HID)))}</b><small>${esc(S.org||'')}</small></div></div>
- <nav class="snav">${N.map(([k,i,l])=>`<button class="ni" data-view="${k}" aria-current="${view===k?'page':'false'}">${ic(i)}<span>${navLabel(k,l)}</span>${k==='leave'&&isAdmin()&&MOD.lvPend?badge(MOD.lvPend):''}${k==='jobs'&&isAdmin()?badge(applPending()):''}</button>`).join('')}</nav>
- ${adm.length?`<div class="sgrp">${esc(L('Admin')).toUpperCase()}</div><nav class="snav">${adm.map(([id,i,l])=>`<button class="ni" id="${id}">${ic(i)}<span>${l}</span></button>`).join('')}</nav>`:''}<div class="sfoot mobonly">${langBtn()}<button id="themeBtn" class="icon" aria-label="${dark()?'Switch to light mode':'Switch to dark mode'}">${ic(dark()?'sun':'moon')}</button></div></aside><div class="scrim" id="scrim"></div>`}
+ ${navGroups(N,([k,i,l])=>`<button class="ni" data-view="${k}" aria-current="${view===k?'page':'false'}">${ic(i)}<span>${navLabel(k,l)}</span>${k==='leave'&&isAdmin()&&MOD.lvPend?badge(MOD.lvPend):''}${k==='jobs'&&isAdmin()?badge(applPending()):''}</button>`)}
+ ${adm.length?`<div class="sgrp">${esc(L('Administration'))}</div><nav class="snav">${adm.map(([id,i,l])=>`<button class="ni" id="${id}">${ic(i)}<span>${l}</span></button>`).join('')}</nav>`:''}<div class="sfoot mobonly">${langBtn()}<button id="themeBtn" class="icon" aria-label="${dark()?'Switch to light mode':'Switch to dark mode'}">${ic(dark()?'sun':'moon')}</button></div></aside><div class="scrim" id="scrim"></div>`}
 function topHTML(){const edit=role==='admin'||(role==='employee'&&canRow(myStaff));const onRoster=view==='roster';
  return `<header class="topbar">${navList().length?`<button id="menuBtn" class="icon mobonly" aria-label="Menu">${ic('menu')}</button>`:''}<h2 class="ptitle">${esc(L(view==='booking'&&frontDesk()?'Front desk':PAGE_T[view]||'Roster'))}</h2>
- ${isOwner?`<select id="hospSel" aria-label="Hospital" class="hsel">${hospIds().map(id=>`<option value="${esc(id)}" ${id===HID?'selected':''}>${esc(hospName(id))}</option>`).join('')}</select>`:''}${onRoster||(view==='stats'&&stP==='month')?`<input type="month" id="mon" value="${esc(S.cur)}" aria-label="Month">`:''}<span class="rtag hidem" id="roleTag"></span><span id="status" class="status"></span><span class="grow"></span>
+ ${isOwner||myHosps().length>1?`<select id="hospSel" aria-label="Hospital" class="hsel">${hospChoices().map(id=>`<option value="${esc(id)}" ${id===HID?'selected':''}>${esc(hospName(id))}</option>`).join('')}</select>`:''}${onRoster||(view==='stats'&&stP==='month')?`<input type="month" id="mon" value="${esc(S.cur)}" aria-label="Month">`:''}<span class="rtag hidem" id="roleTag"></span><span id="status" class="status"></span><span class="grow"></span>
  ${edit&&onRoster?`<button id="undo" class="icon" ${undo.length?'':'disabled'} title="${T('b_undo')}" aria-label="${T('b_undo')}">${ic('undo')}</button><button id="discardBtn" class="icon hidem" aria-label="Discard" ${dirty?'':'disabled'} title="Remove all changes since the last save">${ic('xx')}</button><button id="saveBtn" class="pri save" ${dirty?'':'disabled'} title="Save changes (Ctrl+S)">${ic('save')}Save</button>`:''}
  ${role==='employee'&&onRoster?`<button id="reqNew" class="pri hidem">${ic('swap')}Request a change</button>`:''}${bellBtn()}<span class="hidem" style="display:contents">${langBtn()}<button id="themeBtn" class="icon" aria-label="${dark()?'Switch to light mode':'Switch to dark mode'}" title="${dark()?'Light mode':'Dark mode'}">${ic(dark()?'sun':'moon')}</button></span>${acctBtn()}</header>`}
 function mnavHTML(){const N=navList();if(!N.length)return '';const pick=['home','roster',N.some(x=>x[0]==='today')?'today':'avail','leave'].filter(k=>N.some(x=>x[0]===k));const ico={home:'grid',roster:'cal',today:'users',avail:'clock',leave:'sun'};
@@ -715,6 +740,7 @@ function homeHTML(){const td=isoD(new Date()),by=dutyFor(td),work=Object.values(
  const h=new Date().getHours(),greet=h<12?'Good morning':h<17?'Good afternoon':'Good evening',nm=(()=>{const w=((meDoc&&meDoc.name)||'').trim().split(/\s+/);return /^dr\.?$/i.test(w[0]||'')?w.slice(0,2).join(' '):w[0]||''})();
  const head=`<section class="band"><h1 class="hh">${esc(L(greet))}${nm?', '+esc(nm):''}</h1><p class="hint" style="margin:2px 0 0">${esc(fmtDate(td))} · ${esc(hospName(HID)!=='Main hospital'?hospName(HID):S.dept||'')}</p></section>`;
  const card=(lab,val,sub,act)=>`<button class="kcardx" ${act||''}><small>${esc(L(lab))}</small><b>${val}</b><span>${esc(sub||'')}</span></button>`;
+ if(role==='nurse'){const sec=(t,b)=>`<section class="band"><h3 class="hh3">${esc(L(t))}</h3>${b}</section>`;return head+sec('Today',`<div class="kgrid">${card('On duty today',onDuty.size,'','data-view="today"')}${can('er')?card('ER board','→','active patients','data-view="er"'):''}${can('beds')?card('Beds','→','ward status','data-view="beds"'):''}${can('ot')?card('Operating theatre','→','today\'s list','data-view="ot"'):''}${card('Supplies','→','request from the store','data-view="stock"')}</div>`)}
  if(isRec()){const A=Object.values(MOD.appt||{}),ch=A.filter(a=>a.status==='checked').length,F=Object.keys(flagged).length;
   return head+`<section class="band"><div class="kgrid">${card('Appointments today',A.length,'','data-view="booking"')}${card('Checked in',ch,'waiting to be called','data-view="booking"')}${card('Needs rescheduling',F,'','data-view="booking"')}${card('On duty today',onDuty.size,work.map(g=>g.list.length+' '+g.code.c).join(' · '),'data-view="today"')}</div></section><section class="band">${flaggedHTML()}</section>`}
  if(isStore()||isMaint())return head+`<section class="band"><div class="kgrid">${isStore()?erpHomeCards(card):''}${card('Inventory','→','','data-view="stock"')}${card('Purchasing','→','','data-view="buy"')}</div></section>`;
@@ -876,7 +902,7 @@ const EXP_KEYS=[['licExp','SCFHS licence'],['blsExp','BLS'],['aclsExp','ACLS'],[
 function hrExpiring(days){const out=[];for(const sid in ERP.hr){const r=ERP.hr[sid];for(const[k,l]of EXP_KEYS){const d=daysTo(r[k]);if(d!=null&&d<=days)out.push({sid,k,l,date:r[k],d})}}return out.sort((a,b)=>a.d-b.d)}
 const lowItems=()=>Object.values(ERP.items).filter(i=>(+i.qty||0)<=(+i.min||0));
 function erpAfter(sub,col){
- if(view==='hr'){if(role==='admin'||role==='hr')sub(col('hrrec'),q=>{ERP.hr={};q.forEach(d=>ERP.hr[d.id]=d.data());ERP.hrOk=1});else if(myStaff)sub(fb.doc(fs,HP('hrrec'),myStaff),d=>{ERP.hr={};if(d.exists())ERP.hr[myStaff]=d.data();ERP.hrOk=1});
+ if(view==='hr'){if(role==='admin'||role==='hr')sub(col('hrrec'),q=>{ERP.hr={};q.forEach(d=>ERP.hr[d.id]=d.data());ERP.hrOk=1;hrDeptFix()});else if(role==='head'&&can('hr')){ERP.hr={};if(myDept())sub(fb.query(col('hrrec'),fb.where('dept','==',myDept())),q=>{q.forEach(d=>ERP.hr[d.id]=d.data());ERP.hrOk=1});else ERP.hrOk=1;if(myStaff)sub(fb.doc(fs,HP('hrrec'),myStaff),d=>{if(d.exists())ERP.hr[myStaff]=d.data();ERP.hrOk=1})}else if(myStaff)sub(fb.doc(fs,HP('hrrec'),myStaff),d=>{ERP.hr={};if(d.exists())ERP.hr[myStaff]=d.data();ERP.hrOk=1});
   if(!MOD.leaveOk&&(role==='admin'||role==='hr'))sub(fb.query(col('leave'),fb.where('status','==','approved')),q=>{MOD.leave={};q.forEach(d=>MOD.leave[d.id]={...d.data(),_id:d.id})});return true}
  if(view==='stock'){sub(col('items'),q=>{ERP.items={};q.forEach(d=>ERP.items[d.id]={...d.data(),_id:d.id});ERP.itOk=1});
   sub(role==='admin'||isStore()||role==='head'?col('sreq'):fb.query(col('sreq'),fb.where('uid','==',authUser.uid)),q=>{ERP.sreq={};q.forEach(d=>ERP.sreq[d.id]={...d.data(),_id:d.id})});
@@ -892,13 +918,13 @@ function erpHomeCards(card){const c=[];if(role==='admin'||role==='hr'){const ex=
 function attend(sid,ymk){const m=((S.months||{})[ymk]||{})[sid]||{};let shifts=0,hrs=0;for(const d in m){const c=S.codes.find(x=>x.c===m[d]);if(c&&WORK_CATS(c)){shifts++;hrs+=+c.hrs||0}}
  const[y,mo]=ymk.split('-').map(Number),n=new Date(y,mo,0).getDate();let lv=0;for(const l of Object.values(MOD.leave||{}))if(l.staff===sid&&l.status==='approved')for(let d=1;d<=n;d++){const ds=`${ymk}-${String(d).padStart(2,'0')}`;if(ds>=l.from&&ds<=l.to)lv++}
  const r=ERP.hr[sid]||{},base=+r.hoursPM||0;return{shifts,hrs,lv,base,ot:base?Math.max(0,hrs-base):0}}
-function hrHTML(){if(!ERP.hrOk)return pageWrap('Staff records','',`<p class="hint">${L('Loading…')}</p>`);const mgr=role==='admin'||role==='hr';
- if(!mgr){const sid=myStaff;return pageWrap('Staff records','',sid?hrProfile(sid,false):`<p class="hint">Your account is not linked to a doctor row.</p>`)}
- const ex=hrExpiring(60);const q=ERP.hrQ.toLowerCase();if(!ERP.hrSel||!S.staff.some(s=>s.id===ERP.hrSel))ERP.hrSel=(S.staff[0]||{}).id||'';
- return pageWrap('Staff records',`<button id="hrCsv">${ic('dl')}${esc(L('Overtime'))} CSV · ${esc(mName())}</button>`,
+function hrHTML(){if(!ERP.hrOk)return pageWrap('Staff records','',`<p class="hint">${L('Loading…')}</p>`);const mgr=role==='admin'||role==='hr',hd=role==='head'&&can('hr'),hrStaff=()=>hd?S.staff.filter(s=>(myDept()&&s.dept===myDept())||s.id===myStaff):S.staff;
+ if(!mgr&&!hd){const sid=myStaff;return pageWrap('Staff records','',sid?hrProfile(sid,false):`<p class="hint">Your account is not linked to a doctor row.</p>`)}
+ const ex=hrExpiring(60);const q=ERP.hrQ.toLowerCase();if(!ERP.hrSel||!hrStaff().some(s=>s.id===ERP.hrSel))ERP.hrSel=(hrStaff()[0]||{}).id||'';
+ return pageWrap('Staff records',mgr?`<button id="hrCsv">${ic('dl')}${esc(L('Overtime'))} CSV · ${esc(mName())}</button>`:'',
  `${ex.length?`<div class="hcard warnbox" style="margin-bottom:14px"><h3>⚠ ${esc(L('Expiring soon'))} (${ex.length})</h3><div class="row2" style="gap:6px">${ex.slice(0,12).map(e=>`<button class="chipx" data-hrsel="${esc(e.sid)}">${esc(staffName(e.sid))} · ${esc(e.l)} · <b class="${e.d<0?'warnt':''}">${e.d<0?'expired':e.d+' days'}</b></button>`).join('')}</div></div>`:''}
- <div class="umgr"><aside class="upl"><input id="hrQ" type="search" placeholder="Search staff" value="${esc(ERP.hrQ)}" aria-label="Search staff"><div class="uplist">${S.staff.filter(s=>!q||s.name.toLowerCase().includes(q)).map(s=>{const r=ERP.hr[s.id]||{},w=EXP_KEYS.some(([k])=>{const d=daysTo(r[k]);return d!=null&&d<=60});return `<div class="upi ${s.id===ERP.hrSel?'on':''}"><button class="upb" data-hrsel="${esc(s.id)}"><span class="av">${esc(s.name.replace(/^dr\.?\s*/i,'').split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase())}</span><span class="upt"><b>${esc(s.name)}</b><small>${esc([s.title,deptName(s.dept),s.pt?'Part-time':''].filter(Boolean).join(' · '))}</small></span>${w?'<span class="dot w"></span>':''}</button></div>`}).join('')}</div></aside>
- <section class="upr">${ERP.hrSel?hrProfile(ERP.hrSel,true):''}</section></div>`)}
+ <div class="umgr"><aside class="upl"><input id="hrQ" type="search" placeholder="Search staff" value="${esc(ERP.hrQ)}" aria-label="Search staff"><div class="uplist">${hrStaff().filter(s=>!q||s.name.toLowerCase().includes(q)).map(s=>{const r=ERP.hr[s.id]||{},w=EXP_KEYS.some(([k])=>{const d=daysTo(r[k]);return d!=null&&d<=60});return `<div class="upi ${s.id===ERP.hrSel?'on':''}"><button class="upb" data-hrsel="${esc(s.id)}"><span class="av">${esc(s.name.replace(/^dr\.?\s*/i,'').split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase())}</span><span class="upt"><b>${esc(s.name)}</b><small>${esc([s.title,deptName(s.dept),s.pt?'Part-time':''].filter(Boolean).join(' · '))}</small></span>${w?'<span class="dot w"></span>':''}</button></div>`}).join('')}</div></aside>
+ <section class="upr">${ERP.hrSel?hrProfile(ERP.hrSel,mgr):''}</section></div>`)}
 function hrProfile(sid,edit){const s=S.staff.find(x=>x.id===sid)||{},r=ERP.hr[sid]||{},a=attend(sid,S.cur);const f=(k,l,t,ph)=>`<label>${esc(L(l))}<input data-hr="${k}" ${t?`type="${t}"`:''} value="${esc(r[k]||'')}" ${ph?`placeholder="${esc(ph)}"`:''} ${edit?'':'readonly'}></label>`;
  const exb=k=>{const d=daysTo(r[k]);return d==null?'':d<0?' <b class="warnt">expired</b>':d<=60?` <b class="warnt">${d} days</b>`:''};
  return `<div class="uphead"><span class="av lg">${esc((s.name||'?').replace(/^dr\.?\s*/i,'').split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase())}</span><div><h4>${esc(s.name||'')}</h4><small>${esc([s.title,deptName(s.dept),s.pt?'Part-time':''].filter(Boolean).join(' · '))}</small></div></div>
@@ -908,7 +934,7 @@ function hrProfile(sid,edit){const s=S.staff.find(x=>x.id===sid)||{},r=ERP.hr[si
  <label class="pl">Notes<textarea data-hr="notes" rows="2" maxlength="1000" ${edit?'':'readonly'}>${esc(r.notes||'')}</textarea></label>
  <h4>${esc(L('Documents'))}</h4><div class="apfiles" id="hrFiles" data-sid="${esc(sid)}"><p class="hint">${L('Loading…')}</p></div>${edit?`<label class="btnfile" style="margin-top:8px">${ic('dl')}Upload (PDF or photo, up to 2 MB)<input type="file" id="hrUp" data-sid="${esc(sid)}" accept=".pdf,image/*" hidden></label>`:''}
  ${edit?`<div class="row2" style="margin-top:16px"><button class="pri" id="hrSave" data-sid="${esc(sid)}">${ic('save')}${esc(L('Save'))}</button></div>`:''}`}
-async function hrSave(sid){const d={...(ERP.hr[sid]||{})};document.querySelectorAll('[data-hr]').forEach(i=>d[i.dataset.hr]=i.value.trim());d.updated=Date.now();d.by=meDoc.name||'';
+async function hrSave(sid){const d={...(ERP.hr[sid]||{})};document.querySelectorAll('[data-hr]').forEach(i=>d[i.dataset.hr]=i.value.trim());d.updated=Date.now();d.by=meDoc.name||'';d.dept=(S.staff.find(x=>x.id===sid)||{}).dept||'';
  try{await fb.setDoc(fb.doc(fs,HP('hrrec'),sid),d);toast('Staff record saved.');logAct('save',`Staff record updated: ${staffName(sid)}`)}catch(e){toast(fbErr(e))}}
 async function hrFiles(){const box=$('#hrFiles');if(!box)return;const sid=box.dataset.sid;try{const q=await fb.getDocs(fb.collection(fs,HP('hrrec'),sid,'files'));const F=q.docs.map(d=>({...d.data(),_id:d.id})).sort((a,b)=>b.at-a.at);const ed=role==='admin'||role==='hr';
  box.innerHTML=F.length?F.map(x=>`<div class="apfile"><span><b>${esc(x.name)}</b> <small>${Math.round(x.size/1024)} KB · ${esc(fmtDT(x.at))}</small></span><button data-hrdl="${esc(x._id)}" data-n="${x.n}">${esc(L('Download'))}</button>${ed?`<button class="danger" data-hrrm="${esc(x._id)}" data-n="${x.n}">${esc(L('Remove'))}</button>`:''}</div>`).join(''):`<p class="hint">No documents yet.</p>`}catch(e){box.innerHTML=`<p class="amsg bad">${esc(fbErr(e))}</p>`}}
@@ -1057,7 +1083,7 @@ function render(){if(QUEUE){$('#root').innerHTML=fb?queuePage():'';return}applyB
  const groups={};S.codes.forEach(c=>(groups[c.cat]=groups[c.cat]||[]).push(c));
  const HDR=`
  <header class="band top"><div class="brand"><img class="logo" src="${logo()}" alt="Dr Sulaiman Al Habib Medical Group"><div><div class="org">${esc(S.org)}</div><h1>${T('title')} · ${esc(mName())}</h1>
-  <div class="meta"><input class="dept" id="dept" value="${esc(S.dept)}" aria-label="Unit or department" ${isAdmin()?'':'readonly'}>${isOwner?`<select id="hospSel" aria-label="Hospital" class="hsel">${hospIds().map(id=>`<option value="${esc(id)}" ${id===HID?'selected':''}>${esc(hospName(id))}</option>`).join('')}</select>`:''}<input type="month" id="mon" value="${esc(S.cur)}" aria-label="Month"><span class="rtag" id="roleTag"></span><span id="status" class="status"></span></div></div></div>
+  <div class="meta"><input class="dept" id="dept" value="${esc(S.dept)}" aria-label="Unit or department" ${isAdmin()?'':'readonly'}>${isOwner||myHosps().length>1?`<select id="hospSel" aria-label="Hospital" class="hsel">${hospChoices().map(id=>`<option value="${esc(id)}" ${id===HID?'selected':''}>${esc(hospName(id))}</option>`).join('')}</select>`:''}<input type="month" id="mon" value="${esc(S.cur)}" aria-label="Month"><span class="rtag" id="roleTag"></span><span id="status" class="status"></span></div></div></div>
   <div class="acts">${role==='admin'||(role==='employee'&&canRow(myStaff))?`<button id="undo" ${undo.length?'':'disabled'}>${ic('undo')}${T('b_undo')}</button><button id="discardBtn" ${dirty?'':'disabled'} title="Remove all changes since the last save">${ic('xx')}Discard</button><button id="saveBtn" class="pri save" ${dirty?'':'disabled'} title="Save changes (Ctrl+S)">${ic('save')}Save</button>`:''}${isAdmin()?`<button id="eraseBtn" class="danger">${ic('trash')}Erase</button><button id="setupBtn">${ic('gear')}Hospital setup</button><button id="wordsBtn">${ic('tag')}Edit words</button><button id="impTop">${ic('dl')}Import Excel</button><input type="file" id="impX2" hidden accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">${authUser?`<button id="applBtn">${ic('user')}Applicants${applPending()?`<span class="badge">${applPending()}</span>`:''}</button>`:''}${isOwner?`<button id="hospBtn">${ic('cal')}Hospitals</button>`:''}${authUser?`<button id="logBtn">${ic('users')}Activity log</button>`:''}`:''}${isAdmin()?`<button id="swapBtn">${ic('swap')}${T('b_swap')}</button>`:''}${role==='admin'||(role==='employee'&&canRow(myStaff))?`<button id="assign">${ic('cal')}${T('b_assign')}</button>`:''}${isAdmin()?`<button id="addDoc">${ic('user')}${T('b_add')}</button><button id="codesBtn">${ic('tag')}${T('b_codes')}</button><span class="sep"></span><button id="usersBtn">${ic('users')}${T('b_users')}</button><button id="setBtn" class="icon" aria-label="${T('b_settings')}" title="${T('b_settings')}">${ic('gear')}</button>`:'<span class="sep"></span>'}${bellBtn()}${langBtn()}<button id="themeBtn" class="icon" aria-label="${dark()?'Switch to light mode':'Switch to dark mode'}" title="${dark()?'Light mode':'Dark mode'}">${ic(dark()?'sun':'moon')}</button><button id="pdf">${ic('dl')}${T('b_pdf')}</button>${role==='employee'?`<button id="reqNew" class="pri">${ic('swap')}Request a change</button>`:''}${isAdmin()&&live&&authUser?`<button id="reqInbox">${ic('swap')}Requests${pendingCount()?`<span class="badge">${pendingCount()}</span>`:''}</button>`:''}${acctBtn()}</div></header>`+tabsHTML()+`<div id="meBar"></div>`;
  if(view!=='roster'&&!navList().some(x=>x[0]===view))view='roster';
  if(view!=='roster'){$('#root').innerHTML=shell(modHTML());status();meBar();afterView();return}
@@ -1216,7 +1242,7 @@ const hospName=id=>(hosps[id]&&hosps[id].name)||(id==='main'?'Main hospital':id)
 async function initHosp(){isOwner=false;
  try{const o=await fb.getDoc(fb.doc(fs,'meta/owner'));if(o.exists())isOwner=o.data().uid===authUser.uid;
   else if(meDoc.role==='admin'&&(meDoc.hosp||'main')==='main'){await fb.setDoc(fb.doc(fs,'meta/owner'),{uid:authUser.uid,at:Date.now()});isOwner=true;setTimeout(()=>toast('You are the super admin: you can add hospitals and switch between them.'),1500)}}catch(e){console.warn('owner',e)}
- if(isOwner){let h='main';try{h=localStorage.getItem('hmg_hid')||'main'}catch(e){}HID=h;watchHosps();backfillUsers()}else HID=meDoc.hosp||'main';
+ if(isOwner){let h='main';try{h=localStorage.getItem('hmg_hid')||'main'}catch(e){}HID=h;watchHosps();backfillUsers()}else{let h=meDoc.hosp||'main';try{const x=localStorage.getItem('hmg_hid');if(x&&inMyH(x))h=x}catch(e){}HID=h;if(myHosps().length>1)loadBranchNames()}
  if(meDoc.role==='admin'||meDoc.role==='hr'||isOwner)watchAppls()}
 function watchHosps(){if(hospUnsub)hospUnsub();hospUnsub=fb.onSnapshot(fb.collection(fs,'hospitals'),q=>{const n={};q.forEach(d=>n[d.id]=d.data());hosps=n;if(HID!=='main'&&!hosps[HID]){HID='main';subscribeData()}const sel=$('#hospSel');if(sel&&!$('#ov.on'))render()},e=>console.warn(e))}
 async function backfillUsers(){if(backfillUsers.done)return;backfillUsers.done=1;try{const q=await fb.getDocs(fb.collection(fs,'users'));const b=fb.writeBatch(fs);let k=0;q.forEach(d=>{if(!d.data().hosp){b.update(d.ref,{hosp:'main'});k++}});if(k)await b.commit()}catch(e){console.warn('backfill',e)}}
@@ -1440,7 +1466,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
 }});
 
 // ---------- accounts, roles and live data (Firebase)
-const APPV='v20',FBV='10.12.2',LOGIN_DOMAIN='example.com';
+const APPV='v21',FBV='10.12.2',LOGIN_DOMAIN='example.com';
 const FBC=window.FIREBASE_CONFIG||{};
 const C_=(c,d,h,hrs,cat)=>({c,d,h,hrs,cat,min:0});
 const DEFAULT_CODES=[C_('D','Day shift','8:00-20:00',12,'day'),C_('E','Evening shift','10:00-22:00',12,'evening'),C_('N','Night shift','20:00-8:00',12,'night'),C_('AD','Admin day','9:00-19:00',10,'admin'),C_('OR','Orientation','',0,'admin'),C_('AL','Annual leave','',0,'leave'),C_('EL','Eid leave','',0,'leave'),C_('EmL','Emergency leave','',0,'leave'),C_('SL','Sick leave','',0,'leave'),C_('OFF','Off request','',0,'off')];
@@ -1471,9 +1497,9 @@ function buildDocs(){const out={},cfg=JSON.parse(JSON.stringify(S));for(const k 
  for(const st of S.staff){const m={};for(const k in S.months){const r=S.months[k][st.id];if(r&&Object.keys(r).length)m[k]=r}const ch={};for(const k in (S.chg||{}))if(S.chg[k][st.id])ch[k]=S.chg[k][st.id];out['sched/'+st.id]=Object.keys(ch).length?{staff:st.id,m,chg:ch}:{staff:st.id,m}}return out}
 function computeRole(){adminWarn='';
  if(!authUser||!meDoc){role='viewer';myStaff=null;return}
- if(isOwner||(meDoc.role==='admin'&&(meDoc.hosp||'main')===HID)){role='admin';myStaff=null;return}
- if(['reception','hr','store','maint'].includes(meDoc.role)&&(meDoc.hosp||'main')===HID){role=meDoc.role;myStaff=null;return}
- if(meDoc.role==='head'&&(meDoc.hosp||'main')===HID){role='head';myStaff=meDoc.staff&&S.staff.some(x=>x.id===meDoc.staff)?meDoc.staff:null;return}
+ if(isOwner||(meDoc.role==='admin'&&inMyH(HID))){role='admin';myStaff=null;return}
+ if(['reception','hr','store','maint','nurse'].includes(meDoc.role)&&inMyH(HID)){role=meDoc.role;myStaff=null;return}
+ if(meDoc.role==='head'&&inMyH(HID)){role='head';myStaff=meDoc.staff&&S.staff.some(x=>x.id===meDoc.staff)?meDoc.staff:null;return}
  if(meDoc.role==='employee'&&meDoc.staff&&S.staff.some(x=>x.id===meDoc.staff)){role='employee';myStaff=meDoc.staff;return}
  role='viewer';myStaff=null;if(meDoc.role==='employee')adminWarn='Your account is not linked to a doctor yet. Ask the admin.'}
 function fromRemote(){if(!remote.cfg)return;const cur=S.cur;S=JSON.parse(JSON.stringify(remote.cfg));S.cur=cur;S.months={};S.lockedMonths=S.lockedMonths||[];
@@ -1580,16 +1606,16 @@ document.addEventListener('submit',async e=>{if(e.target.id!=='pwF')return;e.pre
 
 // ---------- users (admin)
 let uSel='',uPane='person';
-const roleName=r=>({admin:T('role_admin'),employee:T('role_employee'),viewer:T('role_viewer'),head:'Head of department',reception:'Receptionist',hr:'HR / recruitment',store:'Store officer',maint:'Maintenance / biomedical'}[r]||r);
+const roleName=r=>({admin:T('role_admin'),employee:T('role_employee'),viewer:T('role_viewer'),head:'Head of department',reception:'Receptionist',hr:'HR / recruitment',store:'Store officer',maint:'Maintenance / biomedical',nurse:'Nurse'}[r]||r);
 function usersModal(){const ids=Object.keys(usersList).sort((a,b)=>(usersList[a].name||'').localeCompare(usersList[b].name||''));if(!uSel||!usersList[uSel])uSel=ids[0]||'';if(!ids.length&&uPane==='person')uPane='add';
  const docOpts=sel=>`<option value="">Choose their doctor row…</option>${S.staff.map(x=>`<option value="${esc(x.id)}" ${x.id===sel?'selected':''}>${esc(x.name)}</option>`).join('')}`;
  const ini=n=>String(n||'?').replace(/^dr\.?\s*/i,'').split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase();
  const me=uid=>authUser&&uid===authUser.uid;
  const person=uid=>{const u=usersList[uid],st=S.staff.find(x=>x.id===u.staff),emp=u.role==='employee'||u.role==='head';return `<div class="upd" data-pp="${esc(uid)}" ${uid===uSel?'':'hidden'}><div class="urow" data-uid="${esc(uid)}">
   <div class="uphead"><span class="av lg">${esc(ini(u.name))}</span><div><h4>${esc(u.name||'')}</h4><small>ID ${esc(u.empId||'')}${me(uid)?' · you':''}${u.pt?' · Part-time':''}${u.disabled?' · <b class="warnt">Paused</b>':''}</small><small class="pws ${u.mustChange?'st':'ch'}">${u.mustChange?'Starting password: '+esc(idPw(u.empId||'')):'Password changed by user'}</small></div></div>
-  <div class="ufields"><label>Role<select data-u="role" ${me(uid)?'disabled':''}>${['admin','employee','viewer','head','reception','hr','store','maint'].map(r=>`<option value="${r}" ${u.role===r&&!u.crole?'selected':''}>${esc(roleName(r))}</option>`).join('')}${cRoles().length?`<optgroup label="Custom roles">${cRoles().map(c=>`<option value="c_${esc(c.id)}" ${u.crole===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</optgroup>`:''}</select></label>
+  <div class="ufields"><label>Role<select data-u="role" ${me(uid)?'disabled':''}>${['admin','employee','viewer','head','reception','hr','store','maint','nurse'].map(r=>`<option value="${r}" ${u.role===r&&!u.crole?'selected':''}>${esc(roleName(r))}</option>`).join('')}${cRoles().length?`<optgroup label="Custom roles">${cRoles().map(c=>`<option value="c_${esc(c.id)}" ${u.crole===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</optgroup>`:''}</select></label>
   <label>Department<select data-u="dept"><option value="">—</option>${(S.depts||[]).map(d=>`<option value="${esc(d.id)}" ${(u.dept||(st&&st.dept)||'')===d.id?'selected':''}>${esc(d.name)}</option>`).join('')}</select></label>
-  <label>Doctor row<select data-u="staff" ${emp?'':'disabled'}>${docOpts(u.staff)}</select></label>
+  ${uHostsField(u)}<label>Doctor row<select data-u="staff" ${emp?'':'disabled'}>${docOpts(u.staff)}</select></label>
   <label>${T('f_max')}<input data-u="max" type="number" min="0" placeholder="${esc(S.defMax!=null&&S.defMax!==''?'Default '+S.defMax:'No limit')}" value="${esc(st&&st.max!=null?st.max:'')}" ${u.role==='employee'?'':'disabled'}></label></div>
   ${u.role==='employee'&&u.staff?`<div class="ued"><label class="sw"><input type="checkbox" data-u="eon" ${editOn(u.staff)?'checked':''}><span>Can propose changes to own row</span></label><label>Changes per month<input data-u="elim" type="number" min="0" value="${esc(editCfg(u.staff).lim??'')}" placeholder="No limit"></label><span class="eused">Used in ${esc(mName())}: <b>${chgUsed(u.staff)}</b>${chgLim(u.staff)!=null?` of ${chgLim(u.staff)}`:''}</span>${chgUsed(u.staff)?`<button data-ereset="${esc(u.staff)}">Reset count</button>`:''}</div>`:''}
   ${me(uid)?'':`<div class="uact"><button data-resetpw>${ic('undo')}Reset password to ID</button><button data-kick1="${esc(uid)}">${ic('xx')}Sign out now</button><button class="danger" data-deluser>${ic('trash')}Remove</button></div>`}</div></div>`};
@@ -1605,7 +1631,7 @@ function usersModal(){const ids=Object.keys(usersList).sort((a,b)=>(usersList[a]
   <h4>Editing permission</h4><p class="hint" style="margin:-4px 0 10px">Doctors' changes always go to you for approval.</p><div class="row2"><button id="eAllOn">Allow all doctors</button><button id="eAllOff">Close for everyone</button><label class="inl" style="margin:0">Changes per month for all<input id="eAllLim" type="number" min="0" placeholder="No limit" style="width:110px"></label></div>
   <h4>Accounts</h4><p class="hint" style="margin:-4px 0 10px">The employee ID is the username and starting password; people choose their own password at first sign-in.</p><div class="row2"><button id="uAllAcc">${ic('users')}Create accounts for all doctors</button><label class="btnfile">${ic('dl')}Add many from Excel<input type="file" id="uxFile" accept=".xlsx,.xls,.csv" hidden></label></div></div>
  <div data-pane="add" ${uPane==='add'?'':'hidden'}><h4>Add a person</h4><form id="addU" class="f"><label>Employee ID<input id="nId" required autocomplete="off"></label><label>Name<input id="nName" required autocomplete="off"></label>
-  <label>Role<select id="nRole" data-u="nrole">${['employee','viewer','head','reception','hr','store','maint','admin'].map(r=>`<option value="${r}">${esc(roleName(r))}</option>`).join('')}</select></label>
+  <label>Role<select id="nRole" data-u="nrole">${['employee','viewer','head','reception','hr','store','maint','nurse','admin'].map(r=>`<option value="${r}">${esc(roleName(r))}</option>`).join('')}</select></label>
   <label>Doctor row<select id="nStaff">${docOpts('')}</select></label><label>${T('f_max')}<input id="nMax" type="number" min="0" placeholder="Default"></label>
   <label>Starting password<input id="nPw" type="text" autocomplete="off" placeholder="Leave empty to use their ID"></label><div style="align-self:end"><button class="pri" id="nGo">Add person</button></div></form><p class="amsg" id="nMsg" role="status"></p></div></section></div>
  <div class="bar"><button id="x">${T('b_cancel')}</button><button class="pri" id="uOk">Apply</button></div>`,true);const L2=$('.uplist .on');if(L2)L2.scrollIntoView({block:'nearest'})}
@@ -1641,7 +1667,7 @@ async function applyUsers(){if($('#nId')&&$('#nId').value.trim()){if(!(await add
  for(const row of document.querySelectorAll('.urow')){const uid=row.dataset.uid,u=usersList[uid];if(!u)continue;let rl=row.querySelector('[data-u=role]').value,crole='';if(rl.startsWith('c_')){crole=rl.slice(2);rl=(cRole(crole)||{}).base||'viewer'}const sf=row.querySelector('[data-u=staff]').value,mx=row.querySelector('[data-u=max]').value,dp=(row.querySelector('[data-u=dept]')||{}).value||'';if(sf&&(rl==='employee'||rl==='head')){const st0=S.staff.find(x=>x.id===sf);if(st0){if(dp)st0.dept=dp;else delete st0.dept}}
   if(rl==='employee'){if(!sf){bad=`Choose a doctor row for ${u.name}.`;break}if(used[sf]){bad='Two people are linked to the same doctor.';break}used[sf]=1;const st=S.staff.find(x=>x.id===sf);if(st)st.max=mx}
   if(rl==='employee'&&sf){const eon=row.querySelector('[data-u=eon]'),el=row.querySelector('[data-u=elim]');if(eon){S.edit=S.edit||{};S.edit[sf]={on:eon.checked,lim:el.value}}}
-  const nu={empId:u.empId,name:u.name,role:rl,hosp:u.hosp||HID,...(rl==='employee'?{staff:sf}:{}),...(rl==='head'?{staff:sf||''}:{}),...(dp?{dept:dp}:{}),...(crole?{crole}:{}),...(u.mustChange?{mustChange:true}:{}),...(u.pt?{pt:true}:{}),...(u.disabled?{disabled:true}:{}),...(u.kick?{kick:u.kick}:{})};if(stable(nu)!==stable(u))changes.push([uid,nu])}
+  const nu={empId:u.empId,name:u.name,role:rl,hosp:u.hosp||HID,...(rl==='employee'?{staff:sf}:{}),...(rl==='head'?{staff:sf||''}:{}),...(dp?{dept:dp}:{}),...(crole?{crole}:{}),...uHosps(row,u),...(u.mustChange?{mustChange:true}:{}),...(u.pt?{pt:true}:{}),...(u.disabled?{disabled:true}:{}),...(u.kick?{kick:u.kick}:{})};if(stable(nu)!==stable(u))changes.push([uid,nu])}
  if(bad){toast(bad);return}
  const al=$('#eAllLim')&&$('#eAllLim').value;if(al!==''&&al!=null){S.edit=S.edit||{};for(const st of S.staff)S.edit[st.id]={...(S.edit[st.id]||{}),lim:al}}
  snap();S.defMax=$('#uDef').value;S.lockedMonths=(S.lockedMonths||[]).filter(m=>m!==S.cur);if($('#uLock').checked)S.lockedMonths.push(S.cur);S.publicView=$('#uPub').checked;
@@ -1950,6 +1976,193 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(t.id==='eAllOn'||t.id==='eAllOff'){const on=t.id==='eAllOn';document.querySelectorAll('[data-u=eon]').forEach(c=>c.checked=on);toast(on?'Ticked for everyone. Press Apply to save.':'Unticked for everyone. Press Apply to save.');return}
  if(t.dataset.ereset){const sid=t.dataset.ereset;snap();S.chg=S.chg||{};(S.chg[S.cur]=S.chg[S.cur]||{})[sid]=0;markDirty();t.closest('.ued').querySelector('.eused b').textContent='0';t.remove();toast('Change count reset for this month.')}});
 
+
+// ---------- v21: branches, nurse role, ER board, bed map, OT schedule, expiry stock (FEFO), menu layers
+Object.assign(IC,{pulse:'<path d="M3 12h4l3-8 4 16 3-8h4"/>',bed:'<path d="M3 18V6M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="10" r="2"/>',knife:'<path d="M14 4l6 6-9 9H5v-6z"/><path d="M5 19l-2 2"/>',tv:'<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/>'});
+Object.assign(ACTS,{er:'ER board',beds:'Beds',ot:'Operating theatre',stock:'Inventory'});
+const myHosps=()=>[...new Set([(meDoc&&meDoc.hosp)||'main',...((meDoc&&meDoc.hosps)||[])])];
+const inMyH=h=>myHosps().includes(h);
+async function loadBranchNames(){for(const h of myHosps()){if(hosps[h])continue;try{const d=await fb.getDoc(fb.doc(fs,'pubHosp',h));hosps[h]={name:d.exists()&&d.data().name||(h==='main'?'Main hospital':h)}}catch(e){hosps[h]={name:h==='main'?'Main hospital':h}}}if(screen==='app')render()}
+const hospChoices=()=>isOwner?hospIds():myHosps();
+function uHostsField(u){if(!isOwner||hospIds().length<2)return '';const own=u.hosp||'main',sel=u.hosps||[];return `<fieldset class="sg" style="grid-column:1/-1;margin:0"><legend>${esc(L('Also works at'))}</legend><div class="days" style="margin:0">${hospIds().filter(h=>h!==own).map(h=>`<label><input type="checkbox" data-uh="${esc(h)}" ${sel.includes(h)?'checked':''}>${esc(hospName(h))}</label>`).join('')}</div><p class="hint" style="margin:4px 0 0">Same role in these branches. They switch branch from the top bar.</p></fieldset>`}
+function uHosps(row,u){if(!isOwner){return u.hosps&&u.hosps.length?{hosps:u.hosps}:{}}const v=[...row.querySelectorAll('[data-uh]')].filter(c=>c.checked).map(c=>c.dataset.uh);return v.length?{hosps:v}:{}}
+
+// ----- menu layers
+const NAV_G={home:'My work',roster:'My work',today:'My work',avail:'My work',leave:'My work',jobs:'Department',booking:'Department',patients:'Department',reports:'Department',er:'Department',beds:'Department',ot:'Department',stock:'Operations',buy:'Operations',stats:'Insights'};
+function navGroups(N,btn){const order=['My work','Department','Operations','Insights'],g={};for(const x of N){let k=NAV_G[x[0]]||'Department';if(x[0]==='hr')k=role==='admin'||role==='hr'||role==='head'?'Operations':'My work';if(x[0]==='stock'&&role==='nurse')k='Department';(g[k]=g[k]||[]).push(x)}
+ return order.filter(k=>g[k]).map((k,i)=>`<div class="sgrp"${i?'':' style="padding-top:8px"'}>${esc(L(k))}</div><nav class="snav">${g[k].map(btn).join('')}</nav>`).join('')}
+
+// ----- shared helpers
+const ESI={1:['Resuscitation','#B42318',0],2:['Emergent','#C2410C',10],3:['Urgent','#A16207',30],4:['Less urgent','#15803D',60],5:['Non-urgent','#1D4ED8',120]};
+const ER_ST={waiting:'Waiting',treating:'In treatment',obs:'Observation'};
+const ER_DISP={discharged:'Discharged home',admitted:'Admitted',ot:'To operating theatre',transferred:'Transferred',lwbs:'Left without being seen',deceased:'Deceased'};
+const BED_ST={free:['Available','#15803D'],occ:['Occupied','#B42318'],clean:['Cleaning','#A16207'],maint:['Maintenance','#6B7280'],res:['Reserved','#1D4ED8']};
+const BED_CLS=['General','Private','ICU','NICU','Isolation','Observation'];
+const CL={er:{},erDone:{},beds:{},ot:{},bedsOk:0,erOk:0,otOk:0,erF:'',bedW:'',otDate:''};
+const iniOk=v=>/^[A-Za-z0-9؀-ۿ .\-]{1,12}$/.test(v);
+const mins=ms=>Math.max(0,Math.round((Date.now()-ms)/6e4));
+const dur=m=>m<60?m+' min':Math.floor(m/60)+' h '+String(m%60).padStart(2,'0');
+const staffOpts=(sel,blank)=>`<option value="">${esc(blank||'—')}</option>${S.staff.map(s=>`<option value="${esc(s.id)}" ${s.id===sel?'selected':''}>${esc(s.name)}</option>`).join('')}`;
+const dot=c=>`<i class="cdot" style="background:${c}"></i>`;
+function clinAfter(sub,col){
+ if(view==='er'){sub(fb.query(col('er'),fb.where('open','==',true)),q=>{CL.er={};q.forEach(d=>CL.er[d.id]={...d.data(),_id:d.id});CL.erOk=1});
+  const t0=new Date();t0.setHours(0,0,0,0);sub(fb.query(col('er'),fb.where('closedAt','>=',t0.getTime())),q=>{CL.erDone={};q.forEach(d=>CL.erDone[d.id]={...d.data(),_id:d.id})});
+  if(can('beds'))sub(col('beds'),q=>{CL.beds={};q.forEach(d=>CL.beds[d.id]={...d.data(),_id:d.id});CL.bedsOk=1});return true}
+ if(view==='beds'){sub(col('beds'),q=>{CL.beds={};q.forEach(d=>CL.beds[d.id]={...d.data(),_id:d.id});CL.bedsOk=1});return true}
+ if(view==='ot'){const d=CL.otDate||isoD(new Date());sub(fb.query(col('ot'),fb.where('date','==',d)),q=>{CL.ot={};q.forEach(x=>CL.ot[x.id]={...x.data(),_id:x.id});CL.otOk=1});return true}
+ return false}
+setInterval(()=>{if(screen==='app'&&(view==='er'||view==='beds')&&!$('#ov.on')&&!(document.activeElement&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)))render()},30000);
+
+// ----- ER board
+function erHTML(){if(!CL.erOk)return pageWrap('ER board','',`<p class="hint">${L('Loading…')}</p>`);
+ const all=Object.values(CL.er).sort((a,b)=>(+a.esi-+b.esi)||(a.arr-b.arr));const R=all.filter(c=>!CL.erF||c.st===CL.erF);
+ const cnt=k=>all.filter(c=>+c.esi===k).length,done=Object.values(CL.erDone);
+ const waitLong=c=>c.st==='waiting'&&mins(c.arr)>ESI[c.esi][2];
+ const summary=`<div class="kmini">${[1,2,3,4,5].map(k=>`<div class="kpi" style="border-left:4px solid ${ESI[k][1]};border-radius:0 10px 10px 0"><small>${k} · ${esc(L(ESI[k][0]))}</small><b>${cnt(k)}</b></div>`).join('')}<div class="kpi"><small>${esc(L('Closed today'))}</small><b>${done.length}</b></div></div>`;
+ const row=c=>{const m=mins(c.arr),e=ESI[c.esi]||ESI[3];return `<div class="erc" data-er="${esc(c._id)}" style="border-left-color:${e[1]}"><div class="erh"><span class="esi" style="background:${e[1]}">${+c.esi}</span><b>${esc(c.ini)}</b><span class="mut">${esc([c.age?c.age+'y':'',c.sex||''].filter(Boolean).join(' '))}</span>${c.bay?`<span class="tagx">${esc(L('Bay'))} ${esc(c.bay)}</span>`:''}<span class="grow"></span><span class="${waitLong(c)?'warnt':'mut'}" title="${esc(L('Since arrival'))}">${ic('clock')}${dur(m)}</span></div>
+  <div class="erb">${esc(c.cc||'')}</div><div class="erm">${pill(c.st==='waiting'?'ap-pending':c.st==='obs'?'lg-save':'ap-active',ER_ST[c.st]||c.st)}${c.doc?`<span class="mut">${esc(staffName(c.doc))}</span>`:''}${c.mode&&c.mode!=='Walk-in'?`<span class="mut">${esc(L(c.mode))}</span>`:''}${waitLong(c)?`<span class="warnt">${esc(L('Over target wait'))}</span>`:''}</div>
+  <div class="tacts">${c.st==='waiting'?`<button class="pri" data-erst="treating">${esc(L('Start treatment'))}</button>`:''}${c.st==='treating'?`<button data-erst="obs">${esc(L('Observation'))}</button>`:''}${c.st==='obs'?`<button data-erst="treating">${esc(L('Back to treatment'))}</button>`:''}<button data-erclose>${esc(L('Close case'))}</button><button data-eredit>${esc(L('Edit'))}</button></div></div>`};
+ return pageWrap('ER board',`<select id="erFil" aria-label="${esc(L('Status'))}"><option value="">${esc(L('All active'))} (${all.length})</option>${Object.entries(ER_ST).map(([k,v])=>`<option value="${k}" ${CL.erF===k?'selected':''}>${esc(L(v))} (${all.filter(c=>c.st===k).length})</option>`).join('')}</select><button class="pri" id="erNew">${ic('pulse')}+ ${esc(L('New patient'))}</button>`,
+ `${summary}<p class="hint">${esc(L('Use initials or file number only. Do not type patient names.'))}</p>${R.length?`<div class="erlist">${R.map(row).join('')}</div>`:`<p class="hint">${esc(L('No active patients.'))}</p>`}
+ ${done.length?`<h3>${esc(L('Closed today'))}</h3><div class="wrap" style="max-height:none"><table class="apt bkt"><tr><th>ESI</th><th>${esc(L('Patient'))}</th><th>${esc(L('Outcome'))}</th><th>${esc(L('Time in ER'))}</th></tr>${done.sort((a,b)=>b.closedAt-a.closedAt).map(c=>`<tr><td>${dot((ESI[c.esi]||ESI[3])[1])}${+c.esi}</td><td><b>${esc(c.ini)}</b> <small class="mut">${esc(c.cc||'')}</small></td><td>${esc(L(ER_DISP[c.disp]||c.disp||''))}${c.bedName?` · ${esc(c.bedName)}`:''}</td><td>${dur(Math.round((c.closedAt-c.arr)/6e4))}</td></tr>`).join('')}</table></div>`:''}`)}
+function erModal(id){const c=id?CL.er[id]:{esi:3,st:'waiting',mode:'Walk-in'};if(!c)return;
+ modal(`<h3>${esc(L(id?'Edit patient':'New ER patient'))}</h3><p class="hint">${esc(L('Use initials or file number only. Do not type patient names.'))}</p><div class="f">
+ <label>${esc(L('Initials or file no.'))}<input id="exI" maxlength="12" value="${esc(c.ini||'')}" placeholder="AK or 102938" autocomplete="off"></label>
+ <label>${esc(L('Triage level'))}<select id="exE">${[1,2,3,4,5].map(k=>`<option value="${k}" ${+c.esi===k?'selected':''}>${k} · ${esc(L(ESI[k][0]))}</option>`).join('')}</select></label>
+ <label>${esc(L('Age'))}<input id="exA" type="number" min="0" max="120" value="${esc(c.age||'')}"></label>
+ <label>${esc(L('Sex'))}<select id="exS"><option value="">—</option>${['M','F'].map(x=>`<option ${c.sex===x?'selected':''}>${x}</option>`).join('')}</select></label>
+ <label>${esc(L('Main complaint'))}<input id="exC" maxlength="60" value="${esc(c.cc||'')}" placeholder="Chest pain"></label>
+ <label>${esc(L('Arrived by'))}<select id="exM">${['Walk-in','Ambulance','Referral'].map(x=>`<option ${c.mode===x?'selected':''}>${esc(L(x))}</option>`).join('')}</select></label>
+ <label>${esc(L('Bay'))}<input id="exB" maxlength="10" value="${esc(c.bay||'')}" placeholder="R1, A4"></label>
+ <label>${esc(L('Doctor'))}<select id="exD">${staffOpts(c.doc)}</select></label></div>
+ <div class="bar">${id&&isAdmin()?`<button class="danger" id="erDel" data-id="${esc(id)}">${esc(L('Delete'))}</button><span class="grow"></span>`:''}<button id="x">${esc(L('Cancel'))}</button><button class="pri" id="erOk" data-id="${esc(id||'')}">${esc(L('Save'))}</button></div>`)}
+async function erSave(id){const ini=$('#exI').value.trim().toUpperCase();if(!iniOk(ini)){toast(L('Enter initials or a file number (up to 12 characters).'));return}
+ const d={ini,esi:+$('#exE').value,age:$('#exA').value?+$('#exA').value:'',sex:$('#exS').value,cc:$('#exC').value.trim(),mode:$('#exM').value,bay:$('#exB').value.trim(),doc:$('#exD').value,upd:Date.now()};
+ try{if(id){await fb.updateDoc(fb.doc(fs,HP('er'),id),d);logAct('er',`ER case updated: ${ini} (ESI ${d.esi})`)}else{await fb.addDoc(fb.collection(fs,HP('er')),{...d,st:'waiting',open:true,arr:Date.now(),by:authUser.uid,byName:meDoc.name||''});logAct('er',`ER patient registered: ${ini} (ESI ${d.esi})`)}close();toast(L('Saved'))}catch(e){toast(fbErr(e))}}
+async function erStatus(id,st){const c=CL.er[id];if(!c)return;const u={st,upd:Date.now()};if(st==='treating'&&!c.seen){u.seen=Date.now();if(myStaff&&!c.doc)u.doc=myStaff}
+ try{await fb.updateDoc(fb.doc(fs,HP('er'),id),u);logAct('er',`ER ${c.ini}: ${ER_ST[st]}`)}catch(e){toast(fbErr(e))}}
+function erCloseModal(id){const c=CL.er[id];if(!c)return;const free=Object.values(CL.beds).filter(b=>b.st==='free'||b.st==='res'&&b.ini===c.ini).sort((a,b)=>(a.ward+a.name).localeCompare(b.ward+b.name));
+ modal(`<h3>${esc(L('Close case'))}: ${esc(c.ini)}</h3><p class="hint">${esc(L('In the ER for'))} ${dur(mins(c.arr))}</p><div class="f"><label>${esc(L('Outcome'))}<select id="erX">${Object.entries(ER_DISP).map(([k,v])=>`<option value="${k}">${esc(L(v))}</option>`).join('')}</select></label>
+ ${can('beds')?`<label id="erBedL">${esc(L('Bed'))} <small class="mut">(${esc(L('if admitted'))})</small><select id="erBed"><option value="">${esc(L('No bed yet'))}</option>${free.map(b=>`<option value="${esc(b._id)}">${esc(b.ward)} · ${esc(b.name)} (${esc(L(b.cls||''))})</option>`).join('')}</select></label>`:''}</div>
+ <div class="bar"><button id="x">${esc(L('Cancel'))}</button><button class="pri" id="erXOk" data-id="${esc(id)}">${esc(L('Close case'))}</button></div>`)}
+async function erClose(id){const c=CL.er[id];if(!c)return;const disp=$('#erX').value,bid=disp==='admitted'&&$('#erBed')?$('#erBed').value:'',bed=bid?CL.beds[bid]:null;
+ try{const b=fb.writeBatch(fs);b.update(fb.doc(fs,HP('er'),id),{open:false,disp,closedAt:Date.now(),...(bed?{bed:bid,bedName:bed.ward+' · '+bed.name}:{}),upd:Date.now()});
+  if(bed)b.update(fb.doc(fs,HP('beds'),bid),{st:'occ',ini:c.ini,since:Date.now(),er:id,upd:Date.now(),by:meDoc.name||''});
+  await b.commit();logAct('er',`ER ${c.ini} closed: ${ER_DISP[disp]}${bed?' to '+bed.ward+' '+bed.name:''}`);close();toast(L('Case closed'))}catch(e){toast(fbErr(e))}}
+
+// ----- bed map
+function bedsHTML(){if(!CL.bedsOk)return pageWrap('Beds','',`<p class="hint">${L('Loading…')}</p>`);
+ const B=Object.values(CL.beds),wards=[...new Set(B.map(b=>b.ward))].sort(),W=CL.bedW&&wards.includes(CL.bedW)?[CL.bedW]:wards;
+ const live=B.filter(b=>b.st!=='maint'),occ=B.filter(b=>b.st==='occ').length,pc=live.length?Math.round(occ/live.length*100):0;
+ const n=k=>B.filter(b=>b.st===k).length;
+ return pageWrap('Beds',`${wards.length>1?`<select id="bedW" aria-label="${esc(L('Ward'))}"><option value="">${esc(L('All wards'))}</option>${wards.map(w=>`<option ${CL.bedW===w?'selected':''}>${esc(w)}</option>`).join('')}</select>`:''}${isAdmin()?`<button class="pri" id="bedNew">${ic('bed')}+ ${esc(L('Beds'))}</button>`:''}`,
+ B.length?`<div class="kmini"><div class="kpi"><small>${esc(L('Occupancy'))}</small><b>${pc}%</b></div>${Object.entries(BED_ST).map(([k,[l,c]])=>`<div class="kpi" style="border-left:4px solid ${c};border-radius:0 10px 10px 0"><small>${esc(L(l))}</small><b>${n(k)}</b></div>`).join('')}</div>
+ ${W.map(w=>{const wb=B.filter(b=>b.ward===w).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));return `<h3>${esc(w)} <small class="mut">${wb.filter(b=>b.st==='occ').length}/${wb.length}</small></h3><div class="bedg">${wb.map(b=>{const[l,c]=BED_ST[b.st]||BED_ST.free;return `<button class="bedt" data-bed="${esc(b._id)}" style="border-color:${c}"><span class="bedn">${esc(b.name)}</span><small>${esc(L(b.cls||''))}</small><span class="beds" style="color:${c}">${dot(c)}${esc(L(l))}</span>${b.ini?`<b>${esc(b.ini)}</b>`:''}${b.since&&(b.st==='occ'||b.st==='clean')?`<small class="mut">${dur(mins(b.since))}</small>`:''}</button>`}).join('')}</div>`}).join('')}`
+ :`<p class="hint">${isAdmin()?esc(L('No beds yet. Press "+ Beds" to add a ward and its beds.')):esc(L('No beds have been set up yet.'))}</p>`)}
+function bedAddModal(){modal(`<h3>${esc(L('Add beds'))}</h3><div class="f"><label>${esc(L('Ward'))}<input id="bwW" maxlength="40" placeholder="Ward 3A, ICU" list="bwL"><datalist id="bwL">${[...new Set(Object.values(CL.beds).map(b=>b.ward))].map(w=>`<option>${esc(w)}</option>`).join('')}</datalist></label><label>${esc(L('Bed type'))}<select id="bwC">${BED_CLS.map(c=>`<option>${esc(L(c))}</option>`).join('')}</select></label><label>${esc(L('Number of beds'))}<input id="bwN" type="number" min="1" max="60" value="10"></label><label>${esc(L('Name starts with'))}<input id="bwP" maxlength="8" value="B" placeholder="B"></label></div><p class="hint">${esc(L('Beds are named B1, B2, B3… You can rename them later.'))}</p>
+ <div class="bar"><button id="x">${esc(L('Cancel'))}</button><button class="pri" id="bwOk">${esc(L('Add'))}</button></div>`)}
+async function bedAdd(){const w=$('#bwW').value.trim(),c=$('#bwC').value,n=Math.min(60,Math.max(1,+$('#bwN').value||0)),p=$('#bwP').value.trim();if(!w){toast(L('Enter the ward name.'));return}
+ const have=new Set(Object.values(CL.beds).filter(b=>b.ward===w).map(b=>b.name));try{const b=fb.writeBatch(fs);let k=1,made=0;while(made<n){const nm=p+k;k++;if(have.has(nm))continue;b.set(fb.doc(fb.collection(fs,HP('beds'))),{ward:w,name:nm,cls:c,st:'free',ini:'',upd:Date.now()});made++}await b.commit();logAct('beds',`Added ${n} beds to ${w}`);close();toast(L('Beds added'))}catch(e){toast(fbErr(e))}}
+function bedModal(id){const b=CL.beds[id];if(!b)return;const[l,c]=BED_ST[b.st]||BED_ST.free;const free=Object.values(CL.beds).filter(x=>x.st==='free'&&x._id!==id).sort((a,x)=>(a.ward+a.name).localeCompare(x.ward+x.name));
+ const A=[];if(b.st==='free'){A.push(`<button class="pri" data-bact="occ">${esc(L('Admit patient'))}</button><button data-bact="res">${esc(L('Reserve'))}</button><button data-bact="maint">${esc(L('Maintenance'))}</button>`)}
+ if(b.st==='res')A.push(`<button class="pri" data-bact="occ">${esc(L('Admit patient'))}</button><button data-bact="free">${esc(L('Cancel reservation'))}</button>`);
+ if(b.st==='occ')A.push(`<button class="pri" data-bact="clean">${esc(L('Discharge'))}</button>`);
+ if(b.st==='clean')A.push(`<button class="pri" data-bact="free">${esc(L('Clean, ready'))}</button><button data-bact="maint">${esc(L('Maintenance'))}</button>`);
+ if(b.st==='maint')A.push(`<button class="pri" data-bact="free">${esc(L('Back in service'))}</button>`);
+ modal(`<h3>${esc(b.ward)} · ${esc(b.name)}</h3><p>${dot(c)}<b>${esc(L(l))}</b> · ${esc(L(b.cls||''))}${b.ini?` · <b>${esc(b.ini)}</b>`:''}${b.since?` · ${dur(mins(b.since))}`:''}${b.by?` <small class="mut">(${esc(b.by)})</small>`:''}</p>
+ ${b.st==='free'||b.st==='res'?`<div class="f"><label>${esc(L('Initials or file no.'))}<input id="bI" maxlength="12" value="${esc(b.ini||'')}" autocomplete="off"></label></div>`:''}
+ <label class="pl">${esc(L('Notes'))}<input id="bN" maxlength="120" value="${esc(b.note||'')}" placeholder="${esc(L('Isolation, broken rail…'))}"></label>
+ <div class="row2" style="margin:12px 0">${A.join('')}</div>
+ ${b.st==='occ'&&free.length?`<div class="hrow"><select id="bMv" aria-label="${esc(L('Move to bed'))}"><option value="">${esc(L('Move to bed…'))}</option>${free.map(x=>`<option value="${esc(x._id)}">${esc(x.ward)} · ${esc(x.name)}</option>`).join('')}</select><button id="bMvOk" data-id="${esc(id)}">${esc(L('Move'))}</button></div>`:''}
+ ${isAdmin()?`<details style="margin-top:10px"><summary>${esc(L('Edit bed'))}</summary><div class="f"><label>${esc(L('Ward'))}<input id="beW" value="${esc(b.ward)}" maxlength="40"></label><label>${esc(L('Name'))}<input id="beN" value="${esc(b.name)}" maxlength="12"></label><label>${esc(L('Bed type'))}<select id="beC">${BED_CLS.map(x=>`<option ${b.cls===x?'selected':''}>${esc(x)}</option>`).join('')}</select></label></div><div class="row2"><button id="beOk" data-id="${esc(id)}">${esc(L('Save'))}</button><button class="danger" id="beDel" data-id="${esc(id)}">${esc(L('Delete bed'))}</button></div></details>`:''}
+ <div class="bar"><button id="x">${esc(L('Close'))}</button></div>`);$('#ov .box').dataset.bed=id}
+async function bedAct(id,st){const b=CL.beds[id];if(!b)return;const u={st,upd:Date.now(),by:meDoc.name||''};const note=$('#bN')?$('#bN').value.trim():'';u.note=note;
+ if(st==='occ'||st==='res'){const ini=($('#bI').value||'').trim().toUpperCase();if(!iniOk(ini)){toast(L('Enter initials or a file number (up to 12 characters).'));return}u.ini=ini;u.since=Date.now()}
+ if(st==='clean'){u.since=Date.now();u.ini=''}if(st==='free'||st==='maint'){u.ini='';u.since=st==='maint'?Date.now():null;u.er=null}
+ try{await fb.updateDoc(fb.doc(fs,HP('beds'),id),u);logAct('beds',`${b.ward} ${b.name}: ${BED_ST[st][0]}${u.ini?' ('+u.ini+')':''}`);close();toast(st==='clean'?L('Discharged. The bed is now waiting for cleaning.'):L('Saved'))}catch(e){toast(fbErr(e))}}
+async function bedMove(id){const b=CL.beds[id],to=$('#bMv').value,t=CL.beds[to];if(!b||!t){toast(L('Choose a bed.'));return}
+ try{const w=fb.writeBatch(fs);w.update(fb.doc(fs,HP('beds'),to),{st:'occ',ini:b.ini,since:b.since||Date.now(),er:b.er||null,upd:Date.now(),by:meDoc.name||''});w.update(fb.doc(fs,HP('beds'),id),{st:'clean',ini:'',since:Date.now(),er:null,upd:Date.now(),by:meDoc.name||''});await w.commit();logAct('beds',`${b.ini} moved ${b.ward} ${b.name} → ${t.ward} ${t.name}`);close();toast(L('Moved'))}catch(e){toast(fbErr(e))}}
+async function bedEdit(id,del){try{if(del){if(!confirmBox(L('Delete this bed?')))return;await fb.deleteDoc(fb.doc(fs,HP('beds'),id));logAct('beds',`Deleted bed ${CL.beds[id].ward} ${CL.beds[id].name}`)}else{const w=$('#beW').value.trim(),n=$('#beN').value.trim();if(!w||!n){toast(L('Enter the ward and the name.'));return}await fb.updateDoc(fb.doc(fs,HP('beds'),id),{ward:w,name:n,cls:$('#beC').value,upd:Date.now()})}close()}catch(e){toast(fbErr(e))}}
+
+// ----- operating theatre
+const otRooms=()=>S.otRooms&&S.otRooms.length?S.otRooms:['OR 1','OR 2'];
+const OT_ST={booked:['Booked','ap-pending'],in:['In surgery','ap-active'],done:['Done','lg-save'],cancel:['Cancelled','ap-suspended']};
+const CHK=[['si','Sign in'],['to','Time out'],['so','Sign out']];
+function otHTML(){const d=CL.otDate||isoD(new Date());const all=Object.values(CL.ot).sort((a,b)=>a.start.localeCompare(b.start));const edit=can('ot');
+ const card=o=>`<div class="otc ${o.st==='cancel'?'otx':''}" data-ot="${esc(o._id)}"><div class="erh"><b>${esc(o.start)}–${esc(o.end)}</b>${pill(OT_ST[o.st][1],OT_ST[o.st][0])}<span class="grow"></span><b>${esc(o.ini||'')}</b></div><div class="erb">${esc(o.proc||'')}</div><div class="erm"><span>${esc(L('Surgeon'))}: ${esc(staffName(o.surg)||'—')}</span>${o.anae?`<span class="mut">${esc(L('Anaesthetist'))}: ${esc(staffName(o.anae)||o.anae)}</span>`:''}</div>
+  ${o.st!=='cancel'?`<div class="chkr">${CHK.map(([k,l])=>`<label class="sw" style="margin:0"><input type="checkbox" data-otchk="${k}" ${o.chk&&o.chk[k]?'checked':''} ${edit?'':'disabled'}><span>${esc(L(l))}</span></label>`).join('')}</div>`:''}
+  ${edit&&o.st!=='cancel'&&o.st!=='done'?`<div class="tacts">${o.st==='booked'?`<button class="pri" data-otst="in">${esc(L('Start'))}</button>`:''}${o.st==='in'?`<button class="pri" data-otst="done">${esc(L('Finish'))}</button>`:''}<button data-otedit>${esc(L('Edit'))}</button>${o.st==='booked'?`<button class="danger" data-otst="cancel">${esc(L('Cancel'))}</button>`:''}</div>`:''}</div>`;
+ return pageWrap('Operating theatre',`<input type="date" id="otDate" value="${esc(d)}" aria-label="${esc(L('Date'))}">${edit?`<button class="pri" id="otNew">${ic('knife')}+ ${esc(L('Booking'))}</button>`:''}${isAdmin()?`<button id="otRoomsBtn">${esc(L('Rooms'))}</button>`:''}`,
+ !CL.otOk?`<p class="hint">${L('Loading…')}</p>`:`<div class="otg">${otRooms().map(r=>{const R=all.filter(o=>o.room===r);return `<section class="otcol"><h3>${esc(r)} <small class="mut">${R.filter(o=>o.st!=='cancel').length}</small></h3>${R.map(card).join('')||`<p class="hint">${esc(L('Free all day'))}</p>`}</section>`}).join('')}</div>`)}
+function otModal(id){const o=id?CL.ot[id]:{room:otRooms()[0],date:CL.otDate||isoD(new Date()),start:'08:00',end:'10:00'};if(!o)return;
+ modal(`<h3>${esc(L(id?'Edit booking':'New theatre booking'))}</h3><div class="f">
+ <label>${esc(L('Room'))}<select id="otmR">${otRooms().map(r=>`<option ${o.room===r?'selected':''}>${esc(r)}</option>`).join('')}</select></label>
+ <label>${esc(L('Date'))}<input id="otmD" type="date" value="${esc(o.date)}"></label>
+ <label>${esc(L('Start'))}<input id="otmS" type="time" value="${esc(o.start)}"></label><label>${esc(L('End'))}<input id="otmE" type="time" value="${esc(o.end)}"></label>
+ <label>${esc(L('Procedure'))}<input id="otmP" maxlength="80" value="${esc(o.proc||'')}" placeholder="Laparoscopic appendectomy"></label>
+ <label>${esc(L('Initials or file no.'))}<input id="otmI" maxlength="12" value="${esc(o.ini||'')}" autocomplete="off"></label>
+ <label>${esc(L('Surgeon'))}<select id="otmSu">${staffOpts(o.surg,L('Choose'))}</select></label>
+ <label>${esc(L('Anaesthetist'))}<select id="otmA">${staffOpts(o.anae)}</select></label></div>
+ <label class="pl">${esc(L('Notes'))}<input id="otmN" maxlength="200" value="${esc(o.note||'')}"></label><p class="amsg bad" id="otmErr" hidden></p>
+ <div class="bar">${id&&isAdmin()?`<button class="danger" id="otmDel" data-id="${esc(id)}">${esc(L('Delete'))}</button><span class="grow"></span>`:''}<button id="x">${esc(L('Cancel'))}</button><button class="pri" id="otmOk" data-id="${esc(id||'')}">${esc(L('Save'))}</button></div>`)}
+async function otSave(id){const d={room:$('#otmR').value,date:$('#otmD').value,start:$('#otmS').value,end:$('#otmE').value,proc:$('#otmP').value.trim(),ini:$('#otmI').value.trim().toUpperCase(),surg:$('#otmSu').value,anae:$('#otmA').value,note:$('#otmN').value.trim()};const err=m=>{const x=$('#otmErr');x.textContent=m;x.hidden=false};
+ if(!d.date||!d.start||!d.end||d.end<=d.start){err(L('Check the date and times: the end must be after the start.'));return}if(!d.proc){err(L('Enter the procedure.'));return}if(!d.surg){err(L('Choose the surgeon.'));return}if(d.ini&&!iniOk(d.ini)){err(L('Enter initials or a file number (up to 12 characters).'));return}
+ let day=Object.values(CL.ot);if(d.date!==(CL.otDate||isoD(new Date()))){try{const q=await fb.getDocs(fb.query(fb.collection(fs,HP('ot')),fb.where('date','==',d.date)));day=q.docs.map(x=>({...x.data(),_id:x.id}))}catch(e){toast(fbErr(e));return}}
+ const ov=day.filter(o=>o._id!==id&&o.st!=='cancel'&&o.start<d.end&&d.start<o.end);const r=ov.find(o=>o.room===d.room),s=ov.find(o=>o.surg===d.surg||(d.anae&&o.anae===d.anae));
+ if(r){err(`${d.room} ${L('is already booked')} ${r.start}–${r.end} (${r.proc}).`);return}if(s){err(`${staffName(s.surg===d.surg?d.surg:d.anae)} ${L('is already in another case')} ${s.start}–${s.end} (${s.room}).`);return}
+ try{if(id)await fb.updateDoc(fb.doc(fs,HP('ot'),id),{...d,upd:Date.now()});else await fb.addDoc(fb.collection(fs,HP('ot')),{...d,st:'booked',chk:{},by:authUser.uid,byName:meDoc.name||'',at:Date.now()});logAct('ot',`Theatre ${id?'booking changed':'booked'}: ${d.room} ${d.date} ${d.start}-${d.end} ${d.proc}`);close();toast(L('Saved'));if(d.date!==(CL.otDate||isoD(new Date()))){CL.otDate=d.date;MOD.key='';render()}}catch(e){toast(fbErr(e))}}
+async function otSet(id,u,what){try{await fb.updateDoc(fb.doc(fs,HP('ot'),id),{...u,upd:Date.now()});logAct('ot',`Theatre ${CL.ot[id].room} ${CL.ot[id].start}: ${what}`)}catch(e){toast(fbErr(e))}}
+function otRoomsModal(){modal(`<h3>${esc(L('Operating rooms'))}</h3><label class="pl">${esc(L('One room per line'))}<textarea id="orT" rows="5">${esc(otRooms().join('\n'))}</textarea></label><div class="bar"><button id="x">${esc(L('Cancel'))}</button><button class="pri" id="orOk">${esc(L('Save'))}</button></div>`)}
+async function otRoomsSave(){const r=[...new Set($('#orT').value.split('\n').map(x=>x.trim()).filter(Boolean))].slice(0,20);if(!r.length){toast(L('Add at least one room.'));return}snap();S.otRooms=r;markDirty();close();await saveNow(true);render()}
+
+// ----- inventory batches with expiry (first to expire goes out first)
+const bkey=b=>String(b).trim().replace(/[^A-Za-z0-9_-]/g,'_').slice(0,40)||'_';
+const bsum=B=>Object.values(B||{}).reduce((s,o)=>s+(+o.qty||0),0);
+function expList(days){const td=isoD(new Date()),lim=isoD(addDays(new Date(),days)),out=[];for(const i of Object.values(ERP.items))for(const[k,o]of Object.entries(i.batches||{}))if(o.exp&&+o.qty>0&&o.exp<=lim)out.push({id:i._id,name:i.name,unit:i.unit||'',k,b:o.b,exp:o.exp,qty:+o.qty,gone:o.exp<td});return out.sort((a,b)=>a.exp.localeCompare(b.exp))}
+function expPanel(){const E=expList(90);if(!E.length)return '';const mgr=role==='admin'||isStore();
+ return `<div class="hcard warnbox" style="margin:14px 0"><h3>⚠ ${esc(L('Expiry'))} (${E.length})</h3><div class="wrap" style="max-height:none"><table class="apt bkt"><tr><th>${esc(L('Item'))}</th><th>${esc(L('Batch'))}</th><th>${esc(L('Expiry'))}</th><th>${esc(L('Quantity'))}</th><th></th></tr>${E.map(x=>`<tr><td><b>${esc(x.name)}</b></td><td>${esc(x.b)}</td><td class="${x.gone?'warnt':''}">${esc(fmtDate(x.exp))}${x.gone?' · '+esc(L('Expired')):` · ${daysTo(x.exp)} ${esc(L('days'))}`}</td><td>${x.qty} <small class="mut">${esc(x.unit)}</small></td><td>${mgr&&x.gone?`<button class="danger" data-exwo="${esc(x.id)}|${esc(x.k)}">${esc(L('Write off'))}</button>`:''}</td></tr>`).join('')}</table></div><p class="hint">${esc(L('Issue takes stock from the batch that expires first. Expired batches can\'t be issued.'))}</p></div>`}
+const _stockHTML=stockHTML;stockHTML=function(){const h=_stockHTML();if(!ERP.itOk)return h;const mark=`<h3>${esc(L('Request supplies'))}</h3>`;return h.includes(mark)?h.replace(mark,expPanel()+mark):h}
+moveModal2=function(id,type){const i=ERP.items[id];if(!i)return;const t={in:'Receive',out:'Issue',adj:'Adjust'}[type];const B=Object.entries(i.batches||{}).filter(([k,o])=>+o.qty>0).sort((a,b)=>(a[1].exp||'9').localeCompare(b[1].exp||'9'));
+ modal(`<h3>${esc(L(t))}: ${esc(i.name)}</h3><p class="hint">${esc(L('In stock'))}: <b>${+i.qty||0}</b> ${esc(i.unit||'')}${B.length?' · '+B.map(([k,o])=>`${esc(o.b)}: ${+o.qty}${o.exp?' ('+esc(o.exp)+')':''}`).join(', '):''}</p><div class="f">
+ ${type==='adj'&&B.length?`<label>${esc(L('Batch'))}<select id="mB"><option value="">${esc(L('Whole item'))}</option>${B.map(([k,o])=>`<option value="${esc(k)}">${esc(o.b)} (${+o.qty})</option>`).join('')}</select></label>`:''}
+ <label>${type==='adj'?esc(L('New count')):esc(L('Quantity'))}<input id="mQ" type="number" min="0" value="${type==='adj'?+i.qty||0:''}"></label>
+ ${type==='in'?`<label>${esc(L('Batch / lot no.'))}<input id="mBn" maxlength="40" placeholder="${esc(L('Optional'))}"></label><label>${esc(L('Expiry date'))}<input id="mEx" type="date"></label>`:''}
+ ${type==='out'?`<label>${esc(L('To department'))}<select id="mD"><option value="">—</option>${(S.depts||[]).map(d=>`<option>${esc(d.name)}</option>`).join('')}</select></label>`:''}<label>${esc(L('Notes'))}<input id="mN" maxlength="200" placeholder="${type==='in'?'Supplier, invoice no.':type==='adj'?'Reason, e.g. stock count':''}"></label></div>
+ <div class="bar"><button id="x">${esc(L('Cancel'))}</button><button class="pri" id="mOk" data-id="${esc(id)}" data-t="${type}">${esc(L(t))}</button></div>`);
+ const sel=$('#mB');if(sel)sel.addEventListener('change',()=>{const o=sel.value?i.batches[sel.value]:null;$('#mQ').value=o?+o.qty:+i.qty||0})}
+stockMove=async function(id,type,qty,dept,note,ref,opt){opt=opt||{};const it=fb.doc(fs,HP('items'),id);let name='',used=[];await fb.runTransaction(fs,async tx=>{const d=await tx.get(it);if(!d.exists())throw new Error('Item not found.');const D=d.data(),cur=+D.qty||0;name=D.name;const B=JSON.parse(JSON.stringify(D.batches||{})),td=isoD(new Date());let nq=cur,mq=qty;
+ if(type==='in'){nq=cur+qty;if(opt.b){const k=bkey(opt.b),o=B[k]||{b:opt.b,exp:'',qty:0};o.qty=(+o.qty||0)+qty;if(opt.exp)o.exp=opt.exp;B[k]=o;used.push(o.b)}}
+ else if(type==='out'){const loose=Math.max(0,cur-bsum(B)),ok=Object.entries(B).filter(([k,o])=>+o.qty>0&&(!o.exp||o.exp>=td)).sort((a,b)=>(a[1].exp||'9999').localeCompare(b[1].exp||'9999'));const exp=Object.values(B).filter(o=>o.exp&&o.exp<td).reduce((s,o)=>s+(+o.qty||0),0);const avl=ok.reduce((s,[k,o])=>s+(+o.qty),0)+loose;
+  if(qty>avl)throw new Error(`Only ${avl} can be issued${exp?` (${exp} expired)`:''}.`);let need=qty;for(const[k,o]of ok){if(!need)break;const t=Math.min(need,+o.qty);o.qty=+o.qty-t;need-=t;used.push(o.b+' ×'+t);if(!o.qty)delete B[k]}nq=cur-qty}
+ else if(type==='adj'){if(opt.k&&B[opt.k]){const old=+B[opt.k].qty||0;nq=cur-old+qty;used.push(B[opt.k].b);if(qty)B[opt.k].qty=qty;else delete B[opt.k]}else{if(qty<bsum(B))throw new Error(`The batches add up to ${bsum(B)}. Adjust a batch instead.`);nq=qty}mq=nq-cur}
+ else if(type==='exp'){const o=B[opt.k];if(!o)throw new Error('Batch not found.');mq=-(+o.qty||0);nq=cur+mq;used.push(o.b+' (exp '+o.exp+')');delete B[opt.k]}
+ if(nq<0)throw new Error(`Only ${cur} in stock.`);tx.update(it,{qty:nq,batches:B,updated:Date.now()});tx.set(fb.doc(fb.collection(fs,HP('moves'))),{item:id,name,type,qty:mq,dept:dept||'',note:note||'',ref:ref||'',batch:used.join(', ').slice(0,200),by:authUser.uid,byName:meDoc.name||'',at:Date.now()})});
+ logAct('stock',`${({in:'Received',out:'Issued',adj:'Adjusted',exp:'Wrote off expired'})[type]||type} ${name}${type==='exp'?'':' '+qty}${used.length?' ['+used.join(', ')+']':''}`);return name}
+moveDo=async function(id,type){const q=+$('#mQ').value;if(!(q>=0)||(!q&&type!=='adj')){toast('Enter the quantity.');return}const opt={};if(type==='in'){opt.b=($('#mBn').value||'').trim();opt.exp=$('#mEx').value;if(opt.exp&&!opt.b){toast(L('Enter the batch number for this expiry date.'));return}if(opt.exp&&opt.exp<isoD(new Date())&&!confirmBox(L('This batch has already expired. Receive it anyway?')))return}if(type==='adj'&&$('#mB'))opt.k=$('#mB').value;
+ try{const n=await stockMove(id,type,q,$('#mD')?$('#mD').value:'',$('#mN').value.trim(),'',opt);close();toast(`${n}: done.`)}catch(e){toast(e&&e.message&&!e.code?e.message:fbErr(e))}}
+
+// ----- events
+document.addEventListener('change',e=>{const t=e.target;if(!t)return;
+ if(t.id==='erFil'){CL.erF=t.value;render()}if(t.id==='bedW'){CL.bedW=t.value;render()}
+ if(t.id==='otDate'){CL.otDate=t.value;CL.otOk=0;MOD.key='';render()}
+ if(t.dataset&&t.dataset.otchk){const c=t.closest('[data-ot]'),o=CL.ot[c.dataset.ot];if(!o)return;const chk={...(o.chk||{}),[t.dataset.otchk]:t.checked?Date.now():0};otSet(o._id,{chk},`${CHK.find(x=>x[0]===t.dataset.otchk)[1]} ${t.checked?'done':'undone'}`)}});
+document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t||screen!=='app')return;
+ const go=async f=>{t.disabled=true;try{await f()}finally{t.disabled=false}};
+ if(t.id==='erNew'){erModal();return}if(t.id==='erOk'){go(()=>erSave(t.dataset.id));return}if(t.id==='erXOk'){go(()=>erClose(t.dataset.id));return}
+ if(t.id==='erDel'){if(confirmBox(L('Delete this ER case?'))){try{await fb.deleteDoc(fb.doc(fs,HP('er'),t.dataset.id));logAct('er','ER case deleted');close()}catch(er){toast(fbErr(er))}}return}
+ const ec=t.closest('[data-er]');if(ec){const id=ec.dataset.er;if(t.dataset.erst)go(()=>erStatus(id,t.dataset.erst));else if(t.dataset.erclose!==undefined)erCloseModal(id);else if(t.dataset.eredit!==undefined)erModal(id);return}
+ if(t.id==='bedNew'){bedAddModal();return}if(t.id==='bwOk'){go(bedAdd);return}
+ if(t.dataset.bed){bedModal(t.dataset.bed);return}
+ if(t.dataset.bact){const bx=t.closest('.box');if(bx&&bx.dataset.bed)go(()=>bedAct(bx.dataset.bed,t.dataset.bact));return}
+ if(t.id==='bMvOk'){go(()=>bedMove(t.dataset.id));return}if(t.id==='beOk'){go(()=>bedEdit(t.dataset.id,false));return}if(t.id==='beDel'){go(()=>bedEdit(t.dataset.id,true));return}
+ if(t.id==='otNew'){otModal();return}if(t.id==='otmOk'){go(()=>otSave(t.dataset.id));return}if(t.id==='otRoomsBtn'){otRoomsModal();return}if(t.id==='orOk'){go(otRoomsSave);return}
+ if(t.id==='otmDel'){if(confirmBox(L('Delete this booking?'))){try{await fb.deleteDoc(fb.doc(fs,HP('ot'),t.dataset.id));logAct('ot','Theatre booking deleted');close()}catch(er){toast(fbErr(er))}}return}
+ const oc=t.closest('[data-ot]');if(oc){const id=oc.dataset.ot,o=CL.ot[id];if(t.dataset.otst){const st=t.dataset.otst;if(st==='cancel'&&!confirmBox(L('Cancel this booking?')))return;go(()=>otSet(id,{st,...(st==='in'?{started:Date.now()}:st==='done'?{ended:Date.now()}:{})},OT_ST[st][0]))}else if(t.dataset.otedit!==undefined)otModal(id);return}
+ if(t.dataset.exwo){const[id,k]=t.dataset.exwo.split('|'),i=ERP.items[id],o=i&&i.batches&&i.batches[k];if(!o||!confirmBox(`${L('Write off')} ${o.qty} ${i.unit||''} ${i.name} (${o.b})?`))return;go(async()=>{try{await stockMove(id,'exp',0,'','Expired batch written off','',{k});toast(L('Written off'))}catch(er){toast(er&&er.message&&!er.code?er.message:fbErr(er))}});return}
+});
+Object.assign(AR,{'ER board':'لوحة الطوارئ','Beds':'الأسرّة','Operating theatre':'غرفة العمليات','My work':'عملي','Department':'القسم','Operations':'العمليات التشغيلية','Insights':'التحليلات','Administration':'الإدارة','Nurse':'ممرض/ة','Supplies':'المستلزمات','New patient':'مريض جديد','New ER patient':'مريض طوارئ جديد','Edit patient':'تعديل المريض','Resuscitation':'إنعاش','Emergent':'طارئ','Urgent':'عاجل','Less urgent':'أقل عجلة','Non-urgent':'غير عاجل','Closed today':'أُغلقت اليوم','Waiting':'انتظار','In treatment':'قيد العلاج','Observation':'ملاحظة','Start treatment':'بدء العلاج','Back to treatment':'العودة للعلاج','Close case':'إغلاق الحالة','Over target wait':'تجاوز وقت الانتظار','Initials or file no.':'الأحرف الأولى أو رقم الملف','Triage level':'مستوى الفرز','Main complaint':'الشكوى الرئيسية','Arrived by':'طريقة الوصول','Walk-in':'حضور مباشر','Ambulance':'إسعاف','Referral':'تحويل','Bay':'سرير الطوارئ','Outcome':'النتيجة','Discharged home':'خروج للمنزل','Admitted':'تنويم','To operating theatre':'إلى العمليات','Transferred':'تحويل لمستشفى آخر','Left without being seen':'غادر قبل الكشف','Deceased':'وفاة','Time in ER':'المدة في الطوارئ','All active':'كل الحالات النشطة','No active patients.':'لا توجد حالات نشطة.','Use initials or file number only. Do not type patient names.':'استخدم الأحرف الأولى أو رقم الملف فقط. لا تكتب اسم المريض.','Occupancy':'الإشغال','Available':'متاح','Occupied':'مشغول','Cleaning':'تنظيف','Maintenance':'صيانة','Reserved':'محجوز','All wards':'كل الأجنحة','Ward':'الجناح','Bed type':'نوع السرير','Add beds':'إضافة أسرّة','Admit patient':'تنويم مريض','Reserve':'حجز','Cancel reservation':'إلغاء الحجز','Discharge':'خروج','Clean, ready':'نظيف وجاهز','Back in service':'عاد للخدمة','Move to bed…':'نقل إلى سرير…','Move':'نقل','Edit bed':'تعديل السرير','Delete bed':'حذف السرير','Booking':'حجز','Rooms':'الغرف','Room':'الغرفة','Procedure':'الإجراء','Surgeon':'الجرّاح','Anaesthetist':'طبيب التخدير','Sign in':'تسجيل الدخول للعملية','Time out':'الوقفة الجراحية','Sign out':'الخروج من العملية','Start':'بدء','Finish':'إنهاء','Free all day':'متاحة طوال اليوم','In surgery':'في العملية','Expiry':'انتهاء الصلاحية','Expiry date':'تاريخ الانتهاء','Batch':'التشغيلة','Batch / lot no.':'رقم التشغيلة','Expired':'منتهي','Write off':'إتلاف','Also works at':'يعمل أيضاً في'});
+
+function hrDeptFix(){if(hrDeptFix.done||role!=='admin')return;hrDeptFix.done=1;for(const sid in ERP.hr){const st=S.staff.find(x=>x.id===sid);const dp=(st&&st.dept)||'';if((ERP.hr[sid].dept||'')!==dp)fb.updateDoc(fb.doc(fs,HP('hrrec'),sid),{dept:dp}).catch(e=>console.warn('hrdept',e))}}
 // ---------- start
 {const d=new Date();S.cur=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
 applyDoc();

@@ -1,5 +1,6 @@
 rules_version = '2';
-// Duty roster security rules (v35): adds doctor photos (photos), readable by anyone for the public page.
+// Duty roster security rules (v37): adds controlled-drug second confirmation (ctrl) and sterile trays (trays).
+// v35: adds doctor photos (photos), readable by anyone for the public page.
 // v34: adds patient messages (msg).
 // v33: adds admissions and discharge bills (adm), appointment requests needing approval, nurse sign-up approval.
 // v32: adds front-desk payments (pay) and online payment ids on appointments.
@@ -164,6 +165,18 @@ service cloud.firestore {
     match /suppliers/{id} {
       allow read: if buyerOf('main');
       allow write: if adminOf('main') || storeOf('main');
+    }
+    // ----- v37: controlled drugs need a second person; sterile instrument trays
+    match /ctrl/{id} {
+      allow read: if adminOf('main') || storeOf('main');
+      allow create: if (adminOf('main') || storeOf('main')) && request.resource.data.by == request.auth.uid && request.resource.data.status == 'pending';
+      allow update: if (adminOf('main') || storeOf('main')) && resource.data.by != request.auth.uid && resource.data.status == 'pending'
+        && request.resource.data.witness == request.auth.uid;
+      allow delete: if false;
+    }
+    match /trays/{id} {
+      allow read, create, update: if adminOf('main') || storeOf('main') || otOf('main');
+      allow delete: if adminOf('main');
     }
     // ----- v35: doctor photos (small, max ~120 KB), shown on the public page and in booking.
     match /photos/{sid} {
@@ -372,6 +385,18 @@ service cloud.firestore {
       match /suppliers/{id} {
         allow read: if buyerOf(h);
         allow write: if adminOf(h) || storeOf(h);
+      }
+      // ----- v37: controlled drugs need a second person; sterile instrument trays
+      match /ctrl/{id} {
+        allow read: if adminOf(h) || storeOf(h);
+        allow create: if (adminOf(h) || storeOf(h)) && request.resource.data.by == request.auth.uid && request.resource.data.status == 'pending';
+        allow update: if (adminOf(h) || storeOf(h)) && resource.data.by != request.auth.uid && resource.data.status == 'pending'
+          && request.resource.data.witness == request.auth.uid;
+        allow delete: if false;
+      }
+      match /trays/{id} {
+        allow read, create, update: if adminOf(h) || storeOf(h) || otOf(h);
+        allow delete: if adminOf(h);
       }
       // ----- v35: doctor photos (small, max ~120 KB), shown on the public page and in booking.
       match /photos/{sid} {

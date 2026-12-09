@@ -240,6 +240,49 @@ html.dark .rs.pending{background:#3a2a10;color:#ffd79a}html.dark .rs.approved{ba
 
 
 
+
+/* v24: sign-in and data table */
+.lgn{min-height:100vh;display:grid;grid-template-columns:1.05fr 1fr;background:var(--pg)}
+.lgart{background:linear-gradient(160deg,var(--redsoft),color-mix(in srgb,var(--red) 22%,var(--card)));display:flex;align-items:flex-end;padding:48px}
+.lgart-in{max-width:440px}.lgart h2{font-size:40px!important;font-weight:600!important;line-height:1.1!important;font-family:inherit!important;text-transform:none!important;color:var(--ink)!important;margin:28px 0 10px;letter-spacing:-.02em}.lgart p{color:var(--mut);font-size:16px;margin:0}
+.mini{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;max-width:320px;padding:18px;background:var(--card);border-radius:20px;box-shadow:0 20px 50px rgba(0,0,0,.08)}
+.mini i{aspect-ratio:1;border-radius:8px;background:var(--soft)}.mini i.d{background:var(--red)}.mini i.n{background:color-mix(in srgb,var(--red) 45%,#1d2b3a)}.mini i.o{background:repeating-linear-gradient(135deg,var(--line2) 0 2px,transparent 2px 5px)}
+.lgf{display:flex;align-items:center;justify-content:center;padding:28px 18px}
+.lgcard{width:100%;max-width:400px}
+.lgbrand{display:flex;align-items:center;gap:12px;margin-bottom:34px}.lgbrand img{width:44px;height:44px;border-radius:12px;object-fit:contain}.lgbrand b{display:block;font-size:16px}.lgbrand small{color:var(--mut);font-size:12px}
+.lgcard h1{font-size:32px;font-weight:600;line-height:1.15;font-family:inherit;margin:0 0 6px;letter-spacing:-.02em;text-transform:none;color:var(--ink)}
+.lgsub{color:var(--mut);margin:0 0 22px;font-size:15px}
+.ifl{position:relative;display:block;margin:0 0 12px}
+.ifl>svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--mut);pointer-events:none}
+.ifl input{width:100%;min-height:52px!important;padding-left:44px!important;border-radius:14px!important;background:var(--card)!important;font-size:15px!important;box-sizing:border-box}
+.eyeb{position:absolute;right:6px;top:50%;transform:translateY(-50%);min-height:40px!important;min-width:40px!important;padding:0!important;border:0!important;background:none!important;color:var(--mut)}.eyeb.on{color:var(--red)}
+.lgbtn{min-height:52px!important;border-radius:14px!important;font-size:16px!important;font-weight:600!important;width:100%;margin-top:4px}
+.lgalt{display:grid;gap:10px;margin-top:18px}.lgalt button{min-height:48px!important;border-radius:14px!important;background:var(--card)!important;border:1px solid var(--line)!important;font-weight:500!important}
+.lgfoot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:22px;font-size:13px}.lgfoot .ver{color:var(--mut);font-size:11px}
+@media(max-width:820px){.lgn{grid-template-columns:1fr}.lgart{display:none}.lgf{align-items:flex-start;padding-top:48px}.lgbrand{margin-bottom:28px}}
+.tvtabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--line);scrollbar-width:none}
+.tvt{flex:none;min-height:36px!important;padding:0 12px!important;border-radius:10px!important;font-size:13px!important;font-weight:500!important;background:var(--card)!important;border:1px solid var(--line)!important;color:var(--mut)!important;gap:6px!important}
+.tvt svg{width:14px;height:14px}.tvt.on{color:var(--ink)!important;border-color:var(--line2)!important;box-shadow:0 1px 0 var(--line2)!important}
+.tvx{margin-inline-start:4px;font-size:15px;color:var(--mut);padding:0 2px}.tvnew{border-style:dashed!important}
+.tvbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.tvbar select,.tvbar input{min-height:38px!important;font-size:13px!important;border-radius:10px!important;background:var(--card)!important}
+.tvbar button{min-height:38px!important;font-size:13px!important;border-radius:10px!important;padding:0 14px!important}
+.tvdark{background:var(--ink)!important;color:var(--card)!important;border-color:var(--ink)!important}.tvb{background:var(--red);color:#fff;border-radius:999px;font-size:11px;padding:1px 7px}
+.tvcolw{position:relative}.tvpop{position:absolute;right:0;top:44px;z-index:20;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.12);padding:8px;display:grid;gap:2px;min-width:200px}
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.tvpop input{min-height:0!important;width:16px;height:16px;margin:0}
+.tvpop label{min-height:0!important;font-weight:400!important;display:flex;gap:10px;align-items:center;font-size:13px;padding:6px 8px;border-radius:8px;margin:0}.tvpop label:hover{background:var(--soft)}
+.tvfil{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}.tvfil label{font-size:12px;color:var(--mut);display:grid;gap:4px;margin:0}.tvfil select{min-height:36px!important;font-size:13px!important}
+.tvselbar{display:flex;gap:10px;align-items:center;background:var(--redsoft);border-radius:10px;padding:6px 12px;margin-bottom:10px;font-size:13px}.tvselbar button{min-height:32px!important;font-size:13px!important}
+.tvwrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:16px}
+.tvtab{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;min-width:760px}
+.tvtab th{position:sticky;top:0;background:var(--soft);text-align:start;padding:0 8px;height:40px;border-bottom:1px solid var(--line);font-weight:500;white-space:nowrap}
+.tvh{border:0!important;background:none!important;min-height:36px!important;padding:0 4px!important;font-size:12px!important;font-weight:500!important;color:var(--mut)!important;gap:4px!important}.tvh svg{width:13px;height:13px;opacity:.6}.tvh.on{color:var(--ink)!important}
+.tvtab td{padding:10px 8px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:middle}.tvtab tbody tr{cursor:pointer}.tvtab tbody tr:hover td{background:var(--soft)}.tvtab tr.sel td{background:var(--redsoft)}
+.tvtab tr:last-child td{border-bottom:0}.tvc{width:40px;text-align:center}.tvc input{width:16px;height:16px;min-height:0!important}
+.tvg td{background:var(--pg)!important;font-weight:600;font-size:12px;color:var(--ink);cursor:default;padding:8px 12px}
+.xbad{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--bad);margin-inline-start:4px}
+.tvn{display:flex;align-items:center;gap:10px}.tvn small{display:block;color:var(--mut);font-size:12px}
+.tva{width:34px;height:34px;border-radius:50%;flex:none;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;background:hsl(var(--h) 55% 88%);color:hsl(var(--h) 45% 28%)}
 /* v23: clean dashboard look */
 :root{--pg:#F3F6F5}@media(prefers-color-scheme:dark){:root{--pg:var(--bg)}}
 body,.mainc{background:var(--pg)!important}
@@ -1536,7 +1579,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
 }});
 
 // ---------- accounts, roles and live data (Firebase)
-const APPV='v23',FBV='10.12.2',LOGIN_DOMAIN='example.com';
+const APPV='v24',FBV='10.12.2',LOGIN_DOMAIN='example.com';
 const FBC=window.FIREBASE_CONFIG||{};
 const C_=(c,d,h,hrs,cat)=>({c,d,h,hrs,cat,min:0});
 const DEFAULT_CODES=[C_('D','Day shift','8:00-20:00',12,'day'),C_('E','Evening shift','10:00-22:00',12,'evening'),C_('N','Night shift','20:00-8:00',12,'night'),C_('AD','Admin day','9:00-19:00',10,'admin'),C_('OR','Orientation','',0,'admin'),C_('AL','Annual leave','',0,'leave'),C_('EL','Eid leave','',0,'leave'),C_('EmL','Emergency leave','',0,'leave'),C_('SL','Sick leave','',0,'leave'),C_('OFF','Off request','',0,'off')];
@@ -1647,8 +1690,7 @@ function renderGate(){const r=$('#root');
   <label>Password (at least 6 characters)<input id="gPw" type="password" autocomplete="new-password" required minlength="6"></label><label>Repeat password<input id="gPw2" type="password" autocomplete="new-password" required></label>
   <label>Starting data (optional)<input id="gFile" type="file" accept=".json,application/json"></label><p class="hint" style="margin:-6px 0 0">Choose <b>roster-backup.json</b> to bring in your doctors, shift codes and November shifts.</p>
   <p class="gerr" id="gErr" role="alert"></p><button class="pri wide" id="gGo">Create admin and set up</button></form><button class="link" id="toLogin">Back to sign in</button>`);return}
- r.innerHTML=gateCard(`<form id="loginF" class="gf"><label>Employee ID, email or mobile<input id="gId" autocomplete="username" inputmode="text" required></label><label>Password<input id="gPw" type="password" autocomplete="current-password" required></label>
-  <p class="gerr" id="gErr" role="alert">${esc(gateMsg)}</p><button class="pri wide" id="gGo">Sign in</button></form><p class="hint">Forgot your password? Ask the admin to reset it.</p><button class="wide" id="toSignup" style="margin-top:8px">Apply for part-time work</button><button class="wide" id="toBook" style="margin-top:8px">${ic('heart')}Book a doctor visit</button><button class="link" id="toSetup">Setting up a new roster?</button><div style="text-align:center;margin-top:6px">${langBtn()}</div><p class="ver">${APPV}</p>`)}
+ r.innerHTML=loginPage()}
 async function doLogin(){const raw=$('#gId').value.trim(),id=normPhone(raw)||cleanId(raw),pw=$('#gPw').value,er=$('#gErr');er.textContent='';if(!raw||!pw)return;
  const b=$('#gGo');b.disabled=true;b.textContent='Signing in…';
  try{if(raw.includes('@')){await fb.signInWithEmailAndPassword(auth,raw.toLowerCase(),pw);gateMsg='';return}const sn=await fb.getDoc(fb.doc(fs,'logins',id));if(!sn.exists())throw{code:'no-user'};await fb.signInWithEmailAndPassword(auth,sn.data().email,pw);gateMsg=''}
@@ -2306,6 +2348,78 @@ function staffChart(){const [y,m]=S.cur.split('-').map(Number),n=new Date(y,m,0)
  <div class="chart"><div class="chy">${ticks.map(t=>`<span>${t}</span>`).join('')}</div><div class="chb">${D.map(x=>`<div class="chc" title="${esc(fmtDate(x.ds))}: ${x.c}"><i class="${x.ds===td?'now':x.ds<td?'past':''}" style="height:${Math.round(x.c/top*100)}%"></i><small>${x.d%5===1||x.ds===td?x.d:''}</small></div>`).join('')}</div></div></div></section>`}
 const _render=render;render=function(){_render.apply(this,arguments);try{if(screen!=='app')return;const h=document.querySelector('.modp .modh h2');if(h&&!h.nextElementSibling?.classList?.contains('psub')&&PAGE_SUB[view]){h.insertAdjacentHTML('afterend',`<p class="psub">${esc(L(PAGE_SUB[view]))}</p>`);const w=document.createElement('div');w.className='ptw';h.parentNode.insertBefore(w,h);w.appendChild(h);w.appendChild(w.nextElementSibling)}
  if(view==='home'&&(role==='admin'||role==='head')&&!$('.chartc')){const g=document.querySelector('.mainc .kgrid');const sec=g&&g.closest('section');if(sec)sec.insertAdjacentHTML('afterend',staffChart())}}catch(e){console.warn('v23',e)}};
+
+
+// ---------- v24: sign-in page, staff data table with saved views
+Object.assign(IC,{lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',filter:'<path d="M3 5h18M6 12h12M10 19h4"/>',cols:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/>',sort:'<path d="m8 9 4-4 4 4M8 15l4 4 4-4"/>',plus:'<path d="M12 5v14M5 12h14"/>',idc:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M14 10h4M14 14h4M6 16c.5-1.5 1.7-2 3-2s2.5.5 3 2"/>'});
+Object.assign(AR,{'Welcome back!':'مرحباً بعودتك!','Sign in to see your roster, requests and team.':'سجّل الدخول لرؤية جدولك وطلباتك وفريقك.','Your roster, under control.':'جدولك تحت السيطرة.','Shifts, leave, part-time availability and approvals in one place.':'المناوبات والإجازات وتوفر الدوام الجزئي والموافقات في مكان واحد.','New here?':'جديد هنا؟','Show password':'إظهار كلمة المرور','All staff':'كل الموظفين','Part-timers':'الدوام الجزئي','Full-time':'دوام كامل','Part-time':'دوام جزئي','Expiring licences':'رخص قاربت على الانتهاء','New view':'عرض جديد','Filters':'التصفية','Columns':'الأعمدة','Not grouped':'بدون تجميع','Group by department':'تجميع حسب القسم','Group by type':'تجميع حسب نوع الدوام','Name':'الاسم','Type':'النوع','Contract':'العقد','SCFHS licence':'رخصة الهيئة','Shifts':'المناوبات','Hours':'الساعات','Overtime':'ساعات إضافية','selected':'محدد','Clear':'مسح','Expired':'منتهية','Within 60 days':'خلال 60 يوماً','Licence status':'حالة الرخصة','Save view':'حفظ العرض','View name':'اسم العرض','Open profile':'فتح الملف','Leave days':'أيام الإجازة'});
+
+// ----- sign-in
+function loginPage(){return `<main class="lgn"><section class="lgart" aria-hidden="true"><div class="lgart-in"><div class="mini">${Array.from({length:35},(_,i)=>`<i class="${[2,9,10,16,23,24,30].includes(i)?'n':[4,11,12,18,25,31,32].includes(i)?'d':i%7===6?'o':''}"></i>`).join('')}</div><h2>${esc(L('Your roster, under control.'))}</h2><p>${esc(L('Shifts, leave, part-time availability and approvals in one place.'))}</p></div></section>
+ <section class="lgf"><div class="lgcard"><div class="lgbrand"><img src="${logo()}" alt=""><span><b>${T('title')}</b><small>${esc(S.org||'Dr. Sulaiman Al Habib Medical Group')}</small></span></div>
+ <h1>${esc(L('Welcome back!'))}</h1><p class="lgsub">${esc(L('Sign in to see your roster, requests and team.'))}</p>
+ <form id="loginF" class="gf"><label class="ifl"><span class="sr-only">Employee ID, email or mobile</span>${ic('idc')}<input id="gId" autocomplete="username" inputmode="text" required placeholder="${esc(L('Employee ID, email or mobile'))}"></label>
+ <label class="ifl"><span class="sr-only">Password</span>${ic('lock')}<input id="gPw" type="password" autocomplete="current-password" required placeholder="${esc(L('Password'))}"><button type="button" class="eyeb" id="pwEye" aria-label="${esc(L('Show password'))}">${ic('eye')}</button></label>
+ <p class="gerr" id="gErr" role="alert">${esc(gateMsg)}</p><button class="pri wide lgbtn" id="gGo">Sign in</button></form>
+ <p class="hint" style="text-align:center">Forgot your password? Ask the admin to reset it.</p>
+ <div class="lgalt"><button class="wide" id="toSignup">${ic('brief')}Apply for part-time work</button><button class="wide" id="toBook">${ic('heart')}Book a doctor visit</button></div>
+ <div class="lgfoot"><button class="link" id="toSetup">Setting up a new roster?</button>${langBtn()}<span class="ver">${APPV}</span></div></div></section></main><div id="meBar"></div>`}
+document.addEventListener('click',e=>{const b=e.target.closest('#pwEye');if(!b)return;const i=$('#gPw');i.type=i.type==='password'?'text':'password';b.classList.toggle('on',i.type==='text')});
+
+// ----- staff data table
+const TCOLS=[['name','Name'],['dept','Department'],['type','Type'],['con','Contract'],['lic','SCFHS licence'],['bls','BLS'],['acls','ACLS'],['shifts','Shifts'],['hrs','Hours'],['ot','Overtime'],['lv','Leave days']];
+const TDEF=['name','dept','type','con','lic','bls','shifts','hrs','ot'];
+const BUILT=[['all','All staff',{}],['pt','Part-timers',{type:'pt'}],['ft','Full-time',{type:'ft'}],['exp','Expiring licences',{exp:'soon'}]];
+let myViews=[];try{myViews=JSON.parse(localStorage.getItem('hmg_views')||'[]')}catch(e){}
+const saveViews=()=>{try{localStorage.setItem('hmg_views',JSON.stringify(myViews))}catch(e){}};
+ERP.tv={view:'all',f:{},cols:[...TDEF],sort:['name',1],grp:'',sel:new Set(),showF:false,showC:false,q:''};
+function tvRows(){const hd=role==='head'&&can('hr');const base=hd?S.staff.filter(s=>(myDept()&&s.dept===myDept())||s.id===myStaff):S.staff;const f=ERP.tv.f,q=(ERP.tv.q||'').toLowerCase();
+ return base.map(s=>{const r=ERP.hr[s.id]||{},a=attend(s.id,S.cur),ex=['licExp','blsExp','aclsExp'].map(k=>daysTo(r[k])).filter(x=>x!=null);return{s,id:s.id,name:s.name,title:s.title||'',dept:deptName(s.dept),type:s.pt?'Part-time':'Full-time',con:r.conType||'',lic:r.licExp||'',bls:r.blsExp||'',acls:r.aclsExp||'',shifts:a.shifts||0,hrs:a.hrs||0,ot:a.base?a.ot:0,lv:a.lv||0,minExp:ex.length?Math.min(...ex):null}})
+  .filter(x=>(!f.dept||x.s.dept===f.dept)&&(!f.type||(f.type==='pt')===!!x.s.pt)&&(!f.exp||(x.minExp!=null&&(f.exp==='gone'?x.minExp<0:x.minExp<=60)))&&(!q||(x.name+' '+x.title+' '+x.dept).toLowerCase().includes(q)))
+  .sort((a,b)=>{const[k,d]=ERP.tv.sort;const va=a[k],vb=b[k];return (typeof va==='number'?va-vb:String(va||'~').localeCompare(String(vb||'~')))*d})}
+const avIni=n=>String(n||'?').replace(/^dr\.?\s*/i,'').split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase();
+const avHue=n=>{let h=0;for(const c of String(n))h=(h*31+c.charCodeAt(0))%360;return h};
+function expCell(d){if(!d)return '<span class="mut">—</span>';const n=daysTo(d);return `<span class="${n<0?'warnt':''}">${esc(fmtDate(d))}</span>${n<0?` <span class="xbad">${esc(L('Expired'))}</span>`:n<=60?` <small class="warnt">${n} d</small>`:''}`}
+function tvCell(k,x){switch(k){case'name':return `<span class="tvn"><span class="tva" style="--h:${avHue(x.name)}">${esc(avIni(x.name))}</span><span><b>${esc(x.name)}</b>${x.title?`<small>${esc(x.title)}</small>`:''}</span></span>`;
+ case'type':return x.type==='Part-time'?pill('ap-pending','Part-time'):esc(L('Full-time'));case'lic':case'bls':case'acls':return expCell(x[k]);case'ot':return x.ot>0?`<b class="warnt">+${x.ot}</b>`:x.ot<0?`<span class="mut">${x.ot}</span>`:'0';default:return esc(String(x[k]??''))}}
+function staffTableHTML(){const tv=ERP.tv,R=tvRows(),cols=TCOLS.filter(c=>tv.cols.includes(c[0])),mgr=role==='admin'||role==='hr';const allSel=R.length&&R.every(x=>tv.sel.has(x.id));
+ const tabs=`<div class="tvtabs" role="tablist">${BUILT.map(([id,l])=>`<button type="button" role="tab" class="tvt ${tv.view===id?'on':''}" data-tvv="${id}">${ic('lock')}${esc(L(l))}</button>`).join('')}${myViews.map(v=>`<button type="button" role="tab" class="tvt ${tv.view===v.id?'on':''}" data-tvv="${esc(v.id)}">${esc(v.name)}<span class="tvx" data-tvdel="${esc(v.id)}" aria-label="${esc(L('Remove'))}">×</span></button>`).join('')}<button type="button" class="tvt tvnew" id="tvNew">${ic('plus')}${esc(L('New view'))}</button></div>`;
+ const grp=tv.grp==='dept'?x=>x.dept||'—':tv.grp==='type'?x=>L(x.type):null;let body='';
+ const row=x=>`<tr data-tvr="${esc(x.id)}" class="${tv.sel.has(x.id)?'sel':''}"><td class="tvc"><input type="checkbox" data-tvs="${esc(x.id)}" ${tv.sel.has(x.id)?'checked':''} aria-label="${esc(x.name)}"></td>${cols.map(([k])=>`<td>${tvCell(k,x)}</td>`).join('')}</tr>`;
+ if(grp){const G={};R.forEach(x=>(G[grp(x)]=G[grp(x)]||[]).push(x));body=Object.keys(G).sort().map(g=>`<tr class="tvg"><td colspan="${cols.length+1}">${esc(g)} <span class="mut">${G[g].length}</span></td></tr>`+G[g].map(row).join('')).join('')}else body=R.map(row).join('');
+ const deps=S.depts||[];
+ return pageWrap('Staff records',`<button id="tvSave">${esc(L('Save view'))}</button>${mgr?`<button id="hrCsv">${ic('dl')}${esc(L('Overtime'))} CSV</button>`:''}`,
+ `${tabs}<div class="tvbar"><button type="button" class="tvdark ${tv.showF?'on':''}" id="tvF">${ic('filter')}${esc(L('Filters'))}${Object.values(tv.f).filter(Boolean).length?` <span class="tvb">${Object.values(tv.f).filter(Boolean).length}</span>`:''}</button>
+  <select id="tvG" aria-label="Group"><option value="">${esc(L('Not grouped'))}</option><option value="dept" ${tv.grp==='dept'?'selected':''}>${esc(L('Group by department'))}</option><option value="type" ${tv.grp==='type'?'selected':''}>${esc(L('Group by type'))}</option></select>
+  <input type="search" id="tvQ" placeholder="${esc(L('Search staff'))}" value="${esc(tv.q)}"><span class="grow"></span>
+  <div class="tvcolw"><button type="button" id="tvC">${ic('cols')}${esc(L('Columns'))}</button>${tv.showC?`<div class="tvpop">${TCOLS.map(([k,l])=>`<label><input type="checkbox" data-tvcol="${k}" ${tv.cols.includes(k)?'checked':''} ${k==='name'?'disabled':''}>${esc(L(l))}</label>`).join('')}</div>`:''}</div></div>
+ ${tv.showF?`<div class="tvfil"><label>${esc(L('Department'))}<select data-tvf="dept"><option value="">${esc(L('All'))}</option>${deps.map(d=>`<option value="${esc(d.id)}" ${tv.f.dept===d.id?'selected':''}>${esc(d.name)}</option>`).join('')}</select></label><label>${esc(L('Type'))}<select data-tvf="type"><option value="">${esc(L('All'))}</option><option value="ft" ${tv.f.type==='ft'?'selected':''}>${esc(L('Full-time'))}</option><option value="pt" ${tv.f.type==='pt'?'selected':''}>${esc(L('Part-time'))}</option></select></label><label>${esc(L('Licence status'))}<select data-tvf="exp"><option value="">${esc(L('All'))}</option><option value="soon" ${tv.f.exp==='soon'?'selected':''}>${esc(L('Within 60 days'))}</option><option value="gone" ${tv.f.exp==='gone'?'selected':''}>${esc(L('Expired'))}</option></select></label><button type="button" class="link" id="tvClr">${esc(L('Clear'))}</button></div>`:''}
+ ${tv.sel.size?`<div class="tvselbar"><b>${tv.sel.size}</b> ${esc(L('selected'))}<button type="button" id="tvExp">${ic('dl')}CSV</button><button type="button" class="link" id="tvNone">${esc(L('Clear'))}</button></div>`:''}
+ <div class="tvwrap"><table class="tvtab"><thead><tr><th class="tvc"><input type="checkbox" id="tvAll" ${allSel?'checked':''} aria-label="${esc(L('All'))}"></th>${cols.map(([k,l])=>`<th><button type="button" class="tvh ${tv.sort[0]===k?'on':''}" data-tvsort="${k}">${esc(L(l))}${tv.sort[0]===k?(tv.sort[1]>0?' ↑':' ↓'):ic('sort')}</button></th>`).join('')}</tr></thead><tbody>${body||`<tr><td colspan="${cols.length+1}" class="hint" style="padding:18px">${esc(L('No results'))}</td></tr>`}</tbody></table></div>
+ <p class="hint">${R.length} · ${esc(mName())}</p>`)}
+function tvCsv(ids){const R=tvRows().filter(x=>!ids||ids.has(x.id)),cols=TCOLS.filter(c=>ERP.tv.cols.includes(c[0]));const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
+ const csv=[cols.map(c=>q(c[1])).join(','),...R.map(x=>cols.map(([k])=>q(k==='type'?x.type:x[k])).join(','))].join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));a.download=`staff-${S.cur}.csv`;a.click()}
+const _hrHTML2=hrHTML;hrHTML=function(){if(!ERP.hrOk)return _hrHTML2();const mgr=role==='admin'||role==='hr',hd=role==='head'&&can('hr');if((mgr||hd)&&ERP.hrMode!=='profile')return staffTableHTML();const h=_hrHTML2();return (mgr||hd)?h.replace('<div class="modacts">',`<div class="modacts"><button id="hrBack">← ${esc(L('All staff'))}</button>`):h};
+function tvSet(fn){fn(ERP.tv);render()}
+document.addEventListener('click',e=>{if(screen!=='app'||view!=='hr')return;const t=e.target;
+ const del=t.closest('[data-tvdel]');if(del){e.stopPropagation();myViews=myViews.filter(v=>v.id!==del.dataset.tvdel);saveViews();tvSet(tv=>{if(tv.view===del.dataset.tvdel)tv.view='all'});return}
+ const v=t.closest('[data-tvv]');if(v){const id=v.dataset.tvv,b=BUILT.find(x=>x[0]===id),m=myViews.find(x=>x.id===id);tvSet(tv=>{tv.view=id;if(b){tv.f={...b[2]};tv.grp=''}else if(m){tv.f={...m.f};tv.cols=[...m.cols];tv.sort=[...m.sort];tv.grp=m.grp||''}tv.sel.clear()});return}
+ const s=t.closest('[data-tvsort]');if(s){const k=s.dataset.tvsort;tvSet(tv=>{tv.sort=tv.sort[0]===k?[k,-tv.sort[1]]:[k,1]});return}
+ const btn=t.closest('button');const id=btn&&btn.id;
+ if(id==='tvF'){tvSet(tv=>tv.showF=!tv.showF);return}if(id==='tvC'){tvSet(tv=>tv.showC=!tv.showC);return}
+ if(id==='tvClr'){tvSet(tv=>{tv.f={};tv.view='all'});return}if(id==='tvNone'){tvSet(tv=>tv.sel.clear());return}
+ if(id==='tvExp'){tvCsv(ERP.tv.sel);return}if(id==='hrBack'){ERP.hrMode='table';render();return}
+ if(id==='tvNew'||id==='tvSave'){modal(`<h3>${esc(L('Save view'))}</h3><label class="pl">${esc(L('View name'))}<input id="tvN" maxlength="30" placeholder="ER doctors"></label><p class="hint">Saves the current filters, columns, sorting and grouping on this device.</p><div class="bar"><button id="x">${esc(L('Cancel'))}</button><button class="pri" id="tvNOk">${esc(L('Save'))}</button></div>`);setTimeout(()=>$('#tvN')&&$('#tvN').focus(),50);return}
+ if(id==='tvNOk'){const n=$('#tvN').value.trim();if(!n){toast(L('Enter a name.'));return}const tv=ERP.tv,nv={id:'v'+Date.now().toString(36),name:n,f:{...tv.f},cols:[...tv.cols],sort:[...tv.sort],grp:tv.grp};myViews.push(nv);saveViews();tv.view=nv.id;close();render();return}
+ if(t.closest('.tvcolw')||t.closest('.tvc'))return;if(ERP.tv.showC&&!t.closest('.tvpop')){ERP.tv.showC=false;render();return}
+ const r=t.closest('[data-tvr]');if(r){ERP.hrSel=r.dataset.tvr;ERP.hrMode='profile';render();scrollTo(0,0)}},true);
+document.addEventListener('change',e=>{if(screen!=='app'||view!=='hr')return;const t=e.target;
+ if(t.dataset.tvs){const tv=ERP.tv;t.checked?tv.sel.add(t.dataset.tvs):tv.sel.delete(t.dataset.tvs);render();return}
+ if(t.id==='tvAll'){const tv=ERP.tv,R=tvRows();t.checked?R.forEach(x=>tv.sel.add(x.id)):tv.sel.clear();render();return}
+ if(t.dataset.tvcol){const tv=ERP.tv,k=t.dataset.tvcol;tv.cols=t.checked?TCOLS.map(c=>c[0]).filter(c=>tv.cols.includes(c)||c===k):tv.cols.filter(c=>c!==k);render();return}
+ if(t.dataset.tvf){tvSet(tv=>{tv.f={...tv.f,[t.dataset.tvf]:t.value};tv.view=''});return}
+ if(t.id==='tvG'){tvSet(tv=>tv.grp=t.value);return}});
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='tvQ'){ERP.tv.q=e.target.value;const p=e.target.selectionStart;render();const i=$('#tvQ');if(i){i.focus();i.setSelectionRange(p,p)}}});
 
 // ---------- start
 {const d=new Date();S.cur=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}

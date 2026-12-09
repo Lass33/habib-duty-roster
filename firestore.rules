@@ -1,5 +1,7 @@
 rules_version = '2';
-// Duty roster security rules (v21): adds branches (users.hosps), nurse role, ER board, beds, operating theatre, expiry batches: several hospitals, heads of department, part-time applicants, leave, jobs, patient booking.
+// Duty roster security rules (v33): adds admissions and discharge bills (adm), appointment requests needing approval, nurse sign-up approval.
+// v32: adds front-desk payments (pay) and online payment ids on appointments.
+// v21: adds branches (users.hosps), nurse role, ER board, beds, operating theatre, expiry batches: several hospitals, heads of department, part-time applicants, leave, jobs, patient booking.
 // The main hospital keeps its data at the top level (as before); other hospitals live under /hospitals/{id}/.
 // Super admin (meta/owner): everything in every hospital. Hospital admin: only their hospital.
 // Employee: only their own doctor's row, and not in locked months. Viewer: read only.
@@ -161,6 +163,21 @@ service cloud.firestore {
       allow read: if buyerOf('main');
       allow write: if adminOf('main') || storeOf('main');
     }
+    // ----- v33: admissions and discharge bills. Doctors read only their own patients.
+    match /adm/{id} {
+      allow read: if adminOf('main') || receptionOf('main') || nurseOf('main') || headOf('main')
+        || (empOf('main') && resource.data.get('doc', '') == me().get('staff', '-'));
+      allow create, update: if adminOf('main') || receptionOf('main') || nurseOf('main') || headOf('main');
+      allow delete: if adminOf('main');
+    }
+    // ----- v32: front-desk payments (receipts). Nobody edits a receipt; only the admin can delete one.
+    match /pay/{id} {
+      allow read: if adminOf('main') || receptionOf('main');
+      allow create: if (adminOf('main') || receptionOf('main')) && request.resource.data.by == request.auth.uid
+        && request.resource.data.net is number && request.resource.data.net >= 0;
+      allow update: if false;
+      allow delete: if adminOf('main');
+    }
     // ----- v21: ER board, beds, operating theatre (initials or file number only)
     match /er/{id} {
       allow read: if erOf('main');
@@ -199,8 +216,9 @@ service cloud.firestore {
       allow create: if adminOf('main') || receptionOf('main') || signedIn() && request.resource.data.uid == request.auth.uid
         && get(/databases/$(database)/documents/pub/info).data.get('booking', false) == true
         && id == request.resource.data.staff + '_' + request.resource.data.date + '_' + request.resource.data.time
-        && request.resource.data.status == 'booked' && request.resource.data.startTs > request.time;
-      allow update: if adminOf('main') || receptionOf('main') || (empOf('main') && me().get('staff', '') == resource.data.staff)
+        && ((request.resource.data.status == 'booked' && get(/databases/$(database)/documents/pub/info).data.get('approve', false) != true) || (request.resource.data.status == 'requested' && get(/databases/$(database)/documents/pub/info).data.get('approve', false) == true) || adminOf('main') || receptionOf('main')) && request.resource.data.startTs > request.time;
+      allow update: if (signedIn() && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['payId', 'payAt'])) || adminOf('main') || receptionOf('main') || (empOf('main') && me().get('staff', '') == resource.data.staff)
         || (headOf('main') && (headPerm(mainCfg(), 'booking') || headPerm(mainCfg(), 'leave')));
       allow delete: if adminOf('main') || receptionOf('main') || (empOf('main') && me().get('staff', '') == resource.data.staff)
         || (signedIn() && resource.data.uid == request.auth.uid
@@ -336,6 +354,21 @@ service cloud.firestore {
         allow read: if buyerOf(h);
         allow write: if adminOf(h) || storeOf(h);
       }
+      // ----- v33: admissions and discharge bills. Doctors read only their own patients.
+      match /adm/{id} {
+        allow read: if adminOf(h) || receptionOf(h) || nurseOf(h) || headOf(h)
+          || (empOf(h) && resource.data.get('doc', '') == me().get('staff', '-'));
+        allow create, update: if adminOf(h) || receptionOf(h) || nurseOf(h) || headOf(h);
+        allow delete: if adminOf(h);
+      }
+      // ----- v32: front-desk payments (receipts). Nobody edits a receipt; only the admin can delete one.
+      match /pay/{id} {
+        allow read: if adminOf(h) || receptionOf(h);
+        allow create: if (adminOf(h) || receptionOf(h)) && request.resource.data.by == request.auth.uid
+          && request.resource.data.net is number && request.resource.data.net >= 0;
+        allow update: if false;
+        allow delete: if adminOf(h);
+      }
       // ----- v21: ER board, beds, operating theatre (initials or file number only)
       match /er/{id} {
         allow read: if erOf(h);
@@ -374,8 +407,9 @@ service cloud.firestore {
         allow create: if adminOf(h) || receptionOf(h) || signedIn() && request.resource.data.uid == request.auth.uid
           && get(/databases/$(database)/documents/hospitals/$(h)/pub/info).data.get('booking', false) == true
           && id == request.resource.data.staff + '_' + request.resource.data.date + '_' + request.resource.data.time
-          && request.resource.data.status == 'booked' && request.resource.data.startTs > request.time;
-        allow update: if adminOf(h) || receptionOf(h) || (empOf(h) && me().get('staff', '') == resource.data.staff)
+          && ((request.resource.data.status == 'booked' && get(/databases/$(database)/documents/hospitals/$(h)/pub/info).data.get('approve', false) != true) || (request.resource.data.status == 'requested' && get(/databases/$(database)/documents/hospitals/$(h)/pub/info).data.get('approve', false) == true) || adminOf(h) || receptionOf(h)) && request.resource.data.startTs > request.time;
+        allow update: if (signedIn() && resource.data.uid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['payId', 'payAt'])) || adminOf(h) || receptionOf(h) || (empOf(h) && me().get('staff', '') == resource.data.staff)
           || (headOf(h) && (headPerm(hospCfg(h), 'booking') || headPerm(hospCfg(h), 'leave')));
         allow delete: if adminOf(h) || receptionOf(h) || (empOf(h) && me().get('staff', '') == resource.data.staff)
           || (signedIn() && resource.data.uid == request.auth.uid

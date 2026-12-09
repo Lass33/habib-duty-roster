@@ -238,6 +238,76 @@ html.dark .rs.pending{background:#3a2a10;color:#ffd79a}html.dark .rs.approved{ba
  .toast{bottom:calc(14px + env(safe-area-inset-bottom));border-radius:14px;width:max-content;max-width:calc(100vw - 24px);text-align:center}
  .swaps li{font-size:13px}.ct{font-size:12px}}
 
+
+
+/* v23: clean dashboard look */
+:root{--pg:#F3F6F5}@media(prefers-color-scheme:dark){:root{--pg:var(--bg)}}
+body,.mainc{background:var(--pg)!important}
+.side{background:var(--card);border-inline-end:1px solid var(--line);padding:16px 14px}
+.sbrand{padding:4px 6px 14px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+.sgrp{font-size:11px!important;font-weight:500!important;letter-spacing:.06em!important;text-transform:uppercase!important;color:var(--mut)!important;padding:16px 10px 6px!important}
+.ni{font-size:14px!important;font-weight:400!important;color:var(--mut)!important;min-height:38px!important;padding:8px 10px!important;border-radius:10px!important}
+.ni svg{width:18px;height:18px}
+.ni:hover{background:var(--soft)!important;color:var(--ink)!important}
+.ni[aria-current=page]{background:var(--soft)!important;color:var(--ink)!important;font-weight:500!important;box-shadow:inset 0 0 0 1px var(--line)}
+.ni[aria-current=page] svg{color:var(--red)}
+.topbar{background:var(--pg)!important;border-bottom:0!important;padding:14px max(2vw,14px) 6px!important}
+.topbar .ptitle{display:none}
+.tsearch{position:relative;flex:1 1 260px;max-width:420px;display:flex;align-items:center}
+.tsearch .tsi{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--mut);display:flex;pointer-events:none}
+.tsearch input{width:100%;padding-left:38px!important;padding-right:64px!important;min-height:40px!important;border-radius:12px!important;background:var(--card)!important;border:1px solid var(--line)!important;font-size:14px}
+.tsearch kbd{position:absolute;right:10px;font:500 11px/1 inherit;color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:4px 6px;background:var(--soft)}
+.tsr{position:absolute;top:46px;left:0;right:0;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.12);padding:6px;z-index:60;max-height:60vh;overflow:auto}
+.tsg{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);padding:8px 8px 4px}
+.tsx{display:flex!important;justify-content:flex-start!important;gap:10px!important;width:100%;border:0!important;background:none!important;box-shadow:none!important;min-height:38px!important;font-weight:400!important;border-radius:8px!important;text-align:left}
+.tsx:hover,.tsx:focus{background:var(--soft)!important}
+.topbar>button,.topbar .icon,#acctBtn,.topbar select{background:var(--card)!important;border:1px solid var(--line)!important;box-shadow:none!important;border-radius:12px!important}
+.modp{padding-top:8px}
+.ptw{display:flex;flex-direction:column}
+.modp .modh h2{font-size:26px!important;font-weight:500!important;line-height:1.2!important;font-family:inherit!important;color:var(--ink)!important;text-transform:none!important;letter-spacing:-.01em}
+.psub{margin:2px 0 0;color:var(--mut);font-size:14px}
+.modp .modh{align-items:flex-end;margin-bottom:18px}
+.hcard,.kcardx,.erc,.otc,.ppane,.wrap{background:var(--card);border:1px solid var(--line)!important;box-shadow:none!important;border-radius:16px}
+.kcardx{padding:18px 20px!important}
+.kcardx small{color:var(--ink)!important;font-size:14px!important;font-weight:500}
+.kcardx b{font-size:30px!important;font-weight:500!important;letter-spacing:-.01em;margin-top:6px}
+.kcardx span{color:var(--mut);font-size:12px}
+h1.hh{font-size:26px!important;font-weight:500!important;letter-spacing:-.01em}
+.kpi{background:var(--card)!important;border:1px solid var(--line)}
+button{box-shadow:none!important}
+.pri{background:var(--red)!important;border-color:var(--red)!important;color:#fff!important}
+.chartc{padding:18px 20px}.chh{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}.chh h3{margin:0;font-size:16px;font-weight:500}
+.lgd{display:flex;gap:14px;font-size:12px;color:var(--mut)}.lgd i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.lgt{background:var(--red)}.lgp{background:var(--redsoft);border:1px solid color-mix(in srgb,var(--red) 30%,transparent)}.lgo{background:repeating-linear-gradient(135deg,var(--line2) 0 2px,var(--soft) 2px 5px);border:1px solid var(--line2)}
+.chart{display:flex;gap:10px;margin-top:18px;height:200px}
+.chy{display:flex;flex-direction:column;justify-content:space-between;font-size:11px;color:var(--mut);padding-bottom:18px;min-width:18px;text-align:right}
+.chb{flex:1;display:flex;align-items:stretch;gap:4px;border-bottom:1px solid var(--line);background:linear-gradient(var(--line) 1px,transparent 1px) 0 0/100% 50%}
+.chc{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative;min-width:0}
+.chc i{width:100%;max-width:22px;border-radius:5px 5px 2px 2px;background:repeating-linear-gradient(135deg,var(--line2) 0 2px,var(--soft) 2px 5px);border:1px solid var(--line2);min-height:2px;transition:filter .15s}
+.chc i.past{background:var(--redsoft);border-color:color-mix(in srgb,var(--red) 30%,transparent)}
+.chc i.now{background:var(--red);border-color:var(--red)}
+.chc:hover i{filter:brightness(.92)}
+.chc small{position:absolute;bottom:-18px;font-size:10px;color:var(--mut)}
+@media(max-width:700px){.topbar{flex-wrap:wrap!important}.tsearch{order:99;flex:1 0 100%!important;max-width:none}.tsearch kbd{display:none}.mainc .kgrid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}.kcardx{padding:14px!important}.kcardx b{font-size:24px!important}.modp .modh h2{font-size:22px!important}.chart{height:160px}.chb{gap:2px}}
+/* v22: users by role, role switches, one type scale */
+.uchips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+.uchip{flex:none;min-height:32px!important;padding:0 12px!important;border-radius:999px!important;font-size:13px!important;font-weight:500!important;background:var(--card);box-shadow:none}
+.uchip.on{background:var(--red)!important;border-color:var(--red)!important;color:#fff!important}
+.upi[hidden],.uph[hidden],.ppane[hidden]{display:none!important}
+.uph{display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:var(--mut);padding:10px 8px 4px}.uph span{font-weight:500}
+.ppane{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:6px}
+.pph{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.pph b{font-size:15px}.pph .link{margin-inline-start:auto}
+.prow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;border-top:1px solid var(--line);font-size:14px;margin:0;font-weight:400}
+.tgl{appearance:none;-webkit-appearance:none;width:40px!important;min-height:0!important;height:22px;border-radius:999px!important;background:var(--line2);border:0!important;position:relative;cursor:pointer;flex:none;padding:0!important;transition:background .15s}
+.tgl::after{content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
+.tgl:checked{background:var(--red)}.tgl:checked::after{left:20px}
+h1.hh{font-size:24px;font-weight:600}
+#ov .box h3,.umh h3,#ov legend{text-transform:none!important;font-family:inherit!important;letter-spacing:0!important;color:var(--ink)}
+.umh h3{font-size:18px!important;font-weight:600!important}#ov legend{font-size:15px;font-weight:600}
+.usec{font-size:12px;font-weight:600;color:var(--mut);margin:16px 0 6px;padding-top:12px;border-top:1px solid var(--line)}.uphead+.usec{border-top:0;padding-top:0}
+.achips{display:flex;flex-wrap:wrap;gap:6px}.achip{font-size:13px;padding:4px 10px;border-radius:999px;background:var(--redsoft);color:var(--ink)}
+.kcardx b{font-size:26px}.kcardx small{font-size:13px}
+.modh h2,.ptitle,.topbar h2{font-size:18px!important}
 /* v21: one size for buttons, fields and titles */
 .modp button:not(.icon):not(.link):not(.chipx):not(.bedt),#ov .box button:not(.icon):not(.link):not(.bedt),.rtools button,.topbar button.pri{min-height:40px;font-size:14px;font-weight:500;border-radius:10px;padding:0 16px;min-width:0}
 .tacts button,.modp .tacts button{min-height:34px;font-size:13px;padding:0 12px}
@@ -434,8 +504,8 @@ function setupModal(){if(!isAdmin())return;const dp=S.depts||[],lt=leaveTypes(),
  <fieldset class="sg"><legend>${L('Leave types')}</legend><div id="ltList">${lt.map(x=>`<div class="ltr" data-lt="${esc(x.id)}"><label>${L('Name')}<input data-k="name" value="${esc(x.name)}"></label><label>${L('Days per year')}<input data-k="days" type="number" min="0" value="${esc(x.days)}"></label><label>${L('Roster code')}<select data-k="code"><option value="">—</option>${S.codes.map(c=>`<option ${x.code===c.c?'selected':''}>${esc(c.c)}</option>`).join('')}</select></label></div>`).join('')}</div><p class="hint">When a leave is approved, the roster code is written on those days.</p></fieldset>
  <fieldset class="sg"><legend>${L('Patient booking')}</legend><div class="days" style="margin:0 0 8px"><label><input type="checkbox" id="bkOn" ${S.booking?'checked':''}>${L('Turn on patient booking for this hospital')}</label></div><div class="f"><label>${L('Patients can cancel up to (hours before)')}<input id="bkH" type="number" min="0" value="${esc(S.cancelH!=null?S.cancelH:24)}"></label><label>${L('Booking slot length (minutes)')}<input id="bkM" type="number" min="5" step="5" value="${esc(S.slotMin||20)}"></label></div><p class="hint">Patients sign up on the website, choose a department, doctor and free time. Doctors set their own times under Availability.</p></fieldset>
  <fieldset class="sg"><legend>${L('Public jobs page')}</legend><div class="hrow"><input readonly id="jobLink" value="${esc(location.origin+location.pathname+'?jobs='+HID)}"><button type="button" id="jobCopy">${L('Copy link')}</button></div><p class="hint">Share this link. Anyone can see your open positions and apply.</p></fieldset>
- <fieldset class="sg"><legend>${L('Roles & permissions')}</legend><p class="hint" style="margin:0 0 10px">Tick what each role can see and do. Admins can always do everything. "Based on" decides what the database allows; the ticks can only narrow it.</p>
- <div class="wrap" style="max-height:none"><table class="apt ptab"><tr><th></th>${rolesCols().map(([k,l,c])=>`<th>${esc(L(l))}${c?`<small class="mut" style="display:block;font-weight:400">${esc(L('Based on'))}: ${esc(L((BASE_ROLES.find(b=>b[0]===c.base)||[0,c.base])[1]))}</small><button type="button" class="link danger" data-rdel="${esc(c.id)}">${esc(L('Remove'))}</button>`:''}</th>`).join('')}</tr>${PERMS.map(([pk,pl])=>`<tr><td>${esc(L(pl))}</td>${rolesCols().map(([k])=>`<td style="text-align:center"><input type="checkbox" data-perm="${esc(k)}.${pk}" ${perm(k,pk)?'checked':''} aria-label="${esc(k+' '+pl)}"></td>`).join('')}</tr>`).join('')}</table></div>
+ <fieldset class="sg"><legend>${L('Roles & permissions')}</legend><p class="hint" style="margin:0 0 10px">Choose a role, then switch features on or off. Admins can always do everything. "Based on" decides what the database allows; the ticks can only narrow it.</p>
+ ${permUI()}
  <div class="hrow" style="margin-top:10px"><input id="rNew" placeholder="${esc(L('New role name'))}, e.g. Charge nurse" maxlength="40"><select id="rBase" aria-label="${esc(L('Based on'))}">${BASE_ROLES.map(([k,l])=>`<option value="${k}">${esc(L('Based on'))}: ${esc(L(l))}</option>`).join('')}</select><button type="button" id="rAdd">${esc(L('Add role'))}</button></div></fieldset>
  <div class="bar"><button id="x">${L('Cancel')}</button><button class="pri" id="setupOk">${L('Save')}</button></div>`,true)}
 function rolesCols(){return [...BASE_ROLES.map(([k,l])=>[k,l,null]),...cRoles().map(c=>['c_'+c.id,c.name,c])]}
@@ -1466,7 +1536,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
 }});
 
 // ---------- accounts, roles and live data (Firebase)
-const APPV='v21',FBV='10.12.2',LOGIN_DOMAIN='example.com';
+const APPV='v23',FBV='10.12.2',LOGIN_DOMAIN='example.com';
 const FBC=window.FIREBASE_CONFIG||{};
 const C_=(c,d,h,hrs,cat)=>({c,d,h,hrs,cat,min:0});
 const DEFAULT_CODES=[C_('D','Day shift','8:00-20:00',12,'day'),C_('E','Evening shift','10:00-22:00',12,'evening'),C_('N','Night shift','20:00-8:00',12,'night'),C_('AD','Admin day','9:00-19:00',10,'admin'),C_('OR','Orientation','',0,'admin'),C_('AL','Annual leave','',0,'leave'),C_('EL','Eid leave','',0,'leave'),C_('EmL','Emergency leave','',0,'leave'),C_('SL','Sick leave','',0,'leave'),C_('OFF','Off request','',0,'off')];
@@ -1606,7 +1676,7 @@ document.addEventListener('submit',async e=>{if(e.target.id!=='pwF')return;e.pre
 
 // ---------- users (admin)
 let uSel='',uPane='person';
-const roleName=r=>({admin:T('role_admin'),employee:T('role_employee'),viewer:T('role_viewer'),head:'Head of department',reception:'Receptionist',hr:'HR / recruitment',store:'Store officer',maint:'Maintenance / biomedical',nurse:'Nurse'}[r]||r);
+const roleName=r=>({admin:T('role_admin'),employee:T('role_employee')==='Employee'?'Doctor':T('role_employee'),viewer:T('role_viewer'),head:'Head of department',reception:'Receptionist',hr:'HR / recruitment',store:'Store officer',maint:'Maintenance / biomedical',nurse:'Nurse'}[r]||r);
 function usersModal(){const ids=Object.keys(usersList).sort((a,b)=>(usersList[a].name||'').localeCompare(usersList[b].name||''));if(!uSel||!usersList[uSel])uSel=ids[0]||'';if(!ids.length&&uPane==='person')uPane='add';
  const docOpts=sel=>`<option value="">Choose their doctor row…</option>${S.staff.map(x=>`<option value="${esc(x.id)}" ${x.id===sel?'selected':''}>${esc(x.name)}</option>`).join('')}`;
  const ini=n=>String(n||'?').replace(/^dr\.?\s*/i,'').split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase();
@@ -2163,6 +2233,80 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
 Object.assign(AR,{'ER board':'لوحة الطوارئ','Beds':'الأسرّة','Operating theatre':'غرفة العمليات','My work':'عملي','Department':'القسم','Operations':'العمليات التشغيلية','Insights':'التحليلات','Administration':'الإدارة','Nurse':'ممرض/ة','Supplies':'المستلزمات','New patient':'مريض جديد','New ER patient':'مريض طوارئ جديد','Edit patient':'تعديل المريض','Resuscitation':'إنعاش','Emergent':'طارئ','Urgent':'عاجل','Less urgent':'أقل عجلة','Non-urgent':'غير عاجل','Closed today':'أُغلقت اليوم','Waiting':'انتظار','In treatment':'قيد العلاج','Observation':'ملاحظة','Start treatment':'بدء العلاج','Back to treatment':'العودة للعلاج','Close case':'إغلاق الحالة','Over target wait':'تجاوز وقت الانتظار','Initials or file no.':'الأحرف الأولى أو رقم الملف','Triage level':'مستوى الفرز','Main complaint':'الشكوى الرئيسية','Arrived by':'طريقة الوصول','Walk-in':'حضور مباشر','Ambulance':'إسعاف','Referral':'تحويل','Bay':'سرير الطوارئ','Outcome':'النتيجة','Discharged home':'خروج للمنزل','Admitted':'تنويم','To operating theatre':'إلى العمليات','Transferred':'تحويل لمستشفى آخر','Left without being seen':'غادر قبل الكشف','Deceased':'وفاة','Time in ER':'المدة في الطوارئ','All active':'كل الحالات النشطة','No active patients.':'لا توجد حالات نشطة.','Use initials or file number only. Do not type patient names.':'استخدم الأحرف الأولى أو رقم الملف فقط. لا تكتب اسم المريض.','Occupancy':'الإشغال','Available':'متاح','Occupied':'مشغول','Cleaning':'تنظيف','Maintenance':'صيانة','Reserved':'محجوز','All wards':'كل الأجنحة','Ward':'الجناح','Bed type':'نوع السرير','Add beds':'إضافة أسرّة','Admit patient':'تنويم مريض','Reserve':'حجز','Cancel reservation':'إلغاء الحجز','Discharge':'خروج','Clean, ready':'نظيف وجاهز','Back in service':'عاد للخدمة','Move to bed…':'نقل إلى سرير…','Move':'نقل','Edit bed':'تعديل السرير','Delete bed':'حذف السرير','Booking':'حجز','Rooms':'الغرف','Room':'الغرفة','Procedure':'الإجراء','Surgeon':'الجرّاح','Anaesthetist':'طبيب التخدير','Sign in':'تسجيل الدخول للعملية','Time out':'الوقفة الجراحية','Sign out':'الخروج من العملية','Start':'بدء','Finish':'إنهاء','Free all day':'متاحة طوال اليوم','In surgery':'في العملية','Expiry':'انتهاء الصلاحية','Expiry date':'تاريخ الانتهاء','Batch':'التشغيلة','Batch / lot no.':'رقم التشغيلة','Expired':'منتهي','Write off':'إتلاف','Also works at':'يعمل أيضاً في'});
 
 function hrDeptFix(){if(hrDeptFix.done||role!=='admin')return;hrDeptFix.done=1;for(const sid in ERP.hr){const st=S.staff.find(x=>x.id===sid);const dp=(st&&st.dept)||'';if((ERP.hr[sid].dept||'')!==dp)fb.updateDoc(fb.doc(fs,HP('hrrec'),sid),{dept:dp}).catch(e=>console.warn('hrdept',e))}}
+
+// ---------- v22: users grouped by role, roles & permissions per role
+const ROLE_ORDER=['admin','head','employee','nurse','reception','hr','store','maint','viewer'];
+const rKey=u=>u.crole&&cRole(u.crole)?'c_'+u.crole:(u.role||'viewer');
+const rLabel=k=>k.startsWith('c_')?((cRole(k.slice(2))||{}).name||k):((BASE_ROLES.find(b=>b[0]===k)||[])[1]||roleName(k));
+let uRoleF='';
+function groupUsersDOM(){const list=$('#ov .uplist');if(!list)return;const items=[...list.querySelectorAll('.upi')];if(!items.length)return;
+ const keyOf=el=>{const b=el.querySelector('[data-usel]');const u=b&&usersList[b.dataset.usel];return u?rKey(u):'viewer'};
+ const ord=k=>{const i=ROLE_ORDER.indexOf(k);return i<0?50:i};const groups={};items.forEach(el=>{const k=keyOf(el);el.dataset.r=k;(groups[k]=groups[k]||[]).push(el)});
+ const keys=Object.keys(groups).sort((a,b)=>ord(a)-ord(b)||a.localeCompare(b));list.innerHTML='';
+ for(const k of keys){const h=document.createElement('div');h.className='uph';h.dataset.urh=k;h.innerHTML=`${esc(L(rLabel(k)))} <span>${groups[k].length}</span>`;list.appendChild(h);groups[k].forEach(el=>list.appendChild(el))}
+ const ch=document.createElement('div');ch.className='uchips';ch.innerHTML=[['',L('All')+' '+items.length],...keys.map(k=>[k,L(rLabel(k))+' '+groups[k].length])].map(([k,l])=>`<button type="button" class="uchip ${uRoleF===k?'on':''}" data-urole="${esc(k)}">${esc(l)}</button>`).join('');list.parentNode.insertBefore(ch,list);uFilter()}
+function uFilter(){document.querySelectorAll('#ov .upi').forEach(el=>{const q=($('#uSearch')||{}).value||'';el.hidden=(uRoleF&&el.dataset.r!==uRoleF)||(q&&!(el.dataset.q||'').includes(q.toLowerCase()))});document.querySelectorAll('#ov .uph').forEach(h=>{h.hidden=!document.querySelector(`#ov .upi[data-r="${h.dataset.urh}"]:not([hidden])`)})}
+const _usersModal=usersModal;usersModal=function(){_usersModal.apply(this,arguments);groupUsersDOM()};
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='uSearch')setTimeout(uFilter,0)});
+
+const PERM_LAYERS=[['My work',['today','avail']],['Department',['leave','jobs','booking','er','beds','ot']],['Operations',['hr']]];
+const ALWAYS={head:['Dashboard','Roster','My file','Supply requests','Purchase requests'],employee:['Dashboard','Roster','My file','Leave','Jobs','Patients','Reports'],nurse:['Dashboard','Roster','Jobs','Supplies'],reception:['Dashboard','Roster','Front desk'],hr:['Dashboard','Roster','Staff records','Applicants'],store:['Dashboard','Roster','Inventory','Purchasing','Suppliers'],maint:['Dashboard','Roster','Inventory','Purchasing'],viewer:['Roster']};
+let permSel='head';
+function permUI(){const cols=rolesCols();if(!cols.some(c=>c[0]===permSel))permSel=cols[0][0];
+ return `<div class="uchips">${cols.map(([k,l])=>`<button type="button" class="uchip ${k===permSel?'on':''}" data-prole="${esc(k)}">${esc(L(l))}</button>`).join('')}</div>
+ ${cols.map(([k,l,c])=>{const on=PERMS.filter(([pk])=>perm(k,pk)).length,base=c?c.base:k;return `<div class="ppane" data-ppane="${esc(k)}" ${k===permSel?'':'hidden'}>
+  <div class="pph"><b>${esc(L(l))}</b><span class="mut">${c?esc(L('Based on'))+': '+esc(L(roleName(c.base)))+' · ':''}<span data-pcnt>${on}</span> ${esc(L('of'))} ${PERMS.length} ${esc(L('on'))}</span>${c?`<button type="button" class="link danger" data-rdel="${esc(c.id)}">${esc(L('Remove'))}</button>`:''}</div>
+  ${(ALWAYS[base]||[]).length?`<p class="hint" style="margin:4px 0 8px">${esc(L('Always included'))}: ${(ALWAYS[base]||[]).map(x=>esc(L(x))).join(' · ')}</p>`:''}
+  ${PERM_LAYERS.map(([g,keys])=>`<div class="sgrp" style="padding-left:0">${esc(L(g))}</div>${keys.map(pk=>{const p=PERMS.find(x=>x[0]===pk);return p?`<label class="prow"><span>${esc(L(p[1]))}</span><input type="checkbox" class="tgl" data-perm="${esc(k)}.${pk}" ${perm(k,pk)?'checked':''} aria-label="${esc(l+': '+p[1])}"></label>`:''}).join('')}`).join('')}</div>`}).join('')}`}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-urole],[data-prole]');if(!t)return;
+ if(t.dataset.urole!==undefined){uRoleF=t.dataset.urole;document.querySelectorAll('#ov [data-urole]').forEach(b=>b.classList.toggle('on',b===t));uFilter();return}
+ permSel=t.dataset.prole;document.querySelectorAll('#ov [data-prole]').forEach(b=>b.classList.toggle('on',b===t));document.querySelectorAll('#ov [data-ppane]').forEach(p=>p.hidden=p.dataset.ppane!==permSel)});
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.perm){const p=t.closest('.ppane');if(p)p.querySelector('[data-pcnt]').textContent=p.querySelectorAll('[data-perm]:checked').length}});
+Object.assign(AR,{'Always included':'مشمول دائماً','of':'من','on':'مفعّل','All':'الكل'});
+// person pane: sections and "can open" list that follows the role
+const PERM_PAGE={today:'Today',avail:'Availability',leave:'Approve leave',jobs:'Manage jobs',booking:'Appointments',er:'ER board',beds:'Beds',ot:'Operating theatre',hr:'Department staff records'};
+function accessFor(k){if(k==='admin')return [L('Everything in this hospital')];const base=k.startsWith('c_')?((cRole(k.slice(2))||{}).base||'viewer'):k;return [...new Set([...(ALWAYS[base]||[]),...PERMS.filter(([pk])=>perm(k,pk)).map(([pk])=>PERM_PAGE[pk]||pk)])].map(x=>L(x))}
+function accessHTML(k){return `<div class="usec">${esc(L('Can open'))} <span class="mut">· ${esc(L(rLabel(k)))}</span></div><div class="achips">${accessFor(k).map(x=>`<span class="achip">${esc(x)}</span>`).join('')}</div><p class="hint" style="margin:6px 0 0">${esc(L('Change what a role can open in Hospital setup → Roles & permissions.'))}</p>`}
+function decoratePeople(){document.querySelectorAll('#ov .upd').forEach(p=>{if(p.dataset.dec)return;p.dataset.dec=1;const row=p.querySelector('.urow');const u=usersList[row.dataset.uid]||{};
+ const f=p.querySelector('.ufields');if(f){f.insertAdjacentHTML('beforebegin',`<div class="usec">${esc(L('Role and department'))}</div>`);f.insertAdjacentHTML('afterend',`<div class="uacc">${accessHTML(rKey(u))}</div>`)}
+ const ed=p.querySelector('.ued');if(ed)ed.insertAdjacentHTML('beforebegin',`<div class="usec">${esc(L('Roster editing'))}</div>`);
+ const ac=p.querySelector('.uact');if(ac)ac.insertAdjacentHTML('beforebegin',`<div class="usec">${esc(L('Account'))}</div>`)})}
+const _gU=groupUsersDOM;groupUsersDOM=function(){_gU();decoratePeople()};
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.u==='role'){const p=t.closest('.upd'),a=p&&p.querySelector('.uacc');if(a)a.innerHTML=accessHTML(t.value)}});
+Object.assign(AR,{'Can open':'يمكنه فتح','Role and department':'الدور والقسم','Roster editing':'تعديل الجدول','Account':'الحساب','Everything in this hospital':'كل شيء في هذا المستشفى','Change what a role can open in Hospital setup → Roles & permissions.':'غيّر ما يفتحه كل دور من إعداد المستشفى ← الأدوار والصلاحيات.','Approve leave':'اعتماد الإجازات','Manage jobs':'إدارة الوظائف','Appointments':'المواعيد','Department staff records':'سجلات موظفي القسم','Doctor':'طبيب'});
+
+
+// ---------- v23: clean dashboard look, search, page subtitles, staffing chart
+Object.assign(IC,{search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'});
+const PAGE_SUB={home:'Your day at a glance',roster:'Plan and publish the monthly duty roster',today:'Who is working today and tomorrow',avail:'Part-time availability and approvals',leave:'Leave requests and balances',jobs:'Open positions and applicants',booking:'Appointments, check-in and queue',patients:'Patients seen by doctors',reports:'Medical reports',stats:'Staffing, bookings and trends',hr:'Contracts, licences and attendance',stock:'Stock levels, batches and expiry',buy:'Purchase requests, orders and suppliers',er:'Live emergency department board',beds:'Ward and bed status',ot:'Theatre bookings by room'};
+Object.assign(AR,{'Search anything':'ابحث عن أي شيء','Pages':'الصفحات','People':'الأشخاص','Staffing this month':'التغطية هذا الشهر','Doctors on duty each day':'عدد الأطباء المناوبين كل يوم','Today':'اليوم','Past':'مضت','Coming':'قادمة','No results':'لا توجد نتائج'});
+for(const k in PAGE_SUB)if(!AR[PAGE_SUB[k]])AR[PAGE_SUB[k]]=AR[PAGE_SUB[k]]||PAGE_SUB[k];
+const searchBox=()=>navList().length?`<div class="tsearch" role="search"><span class="tsi">${ic('search')}</span><input id="gSearch" type="search" autocomplete="off" placeholder="${esc(L('Search anything'))}" aria-label="${esc(L('Search anything'))}"><kbd class="hidem">Ctrl K</kbd><div class="tsr" id="gRes" hidden></div></div>`:'';
+const _topHTML=topHTML;topHTML=function(){const h=_topHTML();const i=h.indexOf('</h2>');return i<0?h:h.slice(0,i+5)+searchBox()+h.slice(i+5)};
+function gResults(q){q=q.trim().toLowerCase();if(!q)return [];const out=[];
+ for(const[k,i,l]of navList()){const t=k==='roster'?T('tab_roster'):L(l);if(t.toLowerCase().includes(q)||l.toLowerCase().includes(q))out.push({g:'Pages',t,v:k,i})}
+ const adm=isAdmin()?[['usersBtn','Users'],['setupBtn','Hospital setup'],['setBtn','Settings'],['logBtn','Activity log']]:[];for(const[id,l]of adm)if(L(l).toLowerCase().includes(q)||l.toLowerCase().includes(q))out.push({g:'Pages',t:L(l),btn:id,i:'gear'});
+ for(const s of S.staff)if(s.name.toLowerCase().includes(q))out.push({g:'People',t:s.name,sid:s.id,i:'user',sub:deptName(s.dept)});
+ return out.slice(0,9)}
+function gShow(){const inp=$('#gSearch'),box=$('#gRes');if(!inp||!box)return;const R=gResults(inp.value);if(!inp.value.trim()){box.hidden=true;return}
+ box.hidden=false;box.innerHTML=R.length?['Pages','People'].map(g=>{const r=R.filter(x=>x.g===g);return r.length?`<div class="tsg">${esc(L(g))}</div>`+r.map(x=>`<button type="button" class="tsx" data-gv="${esc(x.v||'')}" data-gb="${esc(x.btn||'')}" data-gs="${esc(x.sid||'')}">${ic(x.i)}<span>${esc(x.t)}${x.sub?` <small class="mut">${esc(x.sub)}</small>`:''}</span></button>`).join(''):''}).join(''):`<p class="hint" style="padding:10px">${esc(L('No results'))}</p>`}
+function gGo(b){const v=b.dataset.gv,id=b.dataset.gb,sid=b.dataset.gs;$('#gRes').hidden=true;$('#gSearch').value='';
+ if(v){const n=document.querySelector(`.side [data-view="${v}"]`);if(n)n.click();else{view=v;render()}return}
+ if(id){const n=document.getElementById(id);if(n)n.click();return}
+ if(sid){if((role==='admin'||role==='hr')&&navList().some(x=>x[0]==='hr')){ERP.hrSel=sid;const n=document.querySelector('.side [data-view="hr"]');if(n)n.click()}else{const n=document.querySelector('.side [data-view="roster"]');if(n)n.click();setTimeout(()=>{const r=document.querySelector(`[data-sid="${sid}"],[data-staff="${sid}"]`);if(r)r.scrollIntoView({block:'center'})},300)}}}
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='gSearch')gShow()});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){const i=$('#gSearch');if(i){e.preventDefault();i.focus()}}
+ if(e.target&&e.target.id==='gSearch'){const bs=[...document.querySelectorAll('#gRes .tsx')];if(e.key==='Enter'&&bs[0]){e.preventDefault();gGo(bs[0])}if(e.key==='Escape'){e.target.value='';gShow()}}});
+document.addEventListener('click',e=>{const b=e.target.closest('.tsx');if(b){gGo(b);return}if(!e.target.closest('.tsearch')){const r=$('#gRes');if(r)r.hidden=true}});
+
+function staffChart(){const [y,m]=S.cur.split('-').map(Number),n=new Date(y,m,0).getDate(),td=isoD(new Date());const D=[];
+ for(let d=1;d<=n;d++){const ds=`${S.cur}-${String(d).padStart(2,'0')}`,by=dutyFor(ds);D.push({ds,d,c:Object.values(by).filter(g=>WORK_CATS(g.code)).reduce((s,g)=>s+g.list.length,0)})}
+ const mx=Math.max(1,...D.map(x=>x.c)),top=Math.max(4,Math.ceil(mx/2)*2);const ticks=[top,top/2,0];
+ return `<section class="band"><div class="hcard chartc"><div class="chh"><div><h3>${esc(L('Staffing this month'))}</h3><p class="hint" style="margin:2px 0 0">${esc(L('Doctors on duty each day'))} · ${esc(mName())}</p></div><div class="lgd"><span><i class="lgt"></i>${esc(L('Today'))}</span><span><i class="lgp"></i>${esc(L('Past'))}</span><span><i class="lgo"></i>${esc(L('Coming'))}</span></div></div>
+ <div class="chart"><div class="chy">${ticks.map(t=>`<span>${t}</span>`).join('')}</div><div class="chb">${D.map(x=>`<div class="chc" title="${esc(fmtDate(x.ds))}: ${x.c}"><i class="${x.ds===td?'now':x.ds<td?'past':''}" style="height:${Math.round(x.c/top*100)}%"></i><small>${x.d%5===1||x.ds===td?x.d:''}</small></div>`).join('')}</div></div></div></section>`}
+const _render=render;render=function(){_render.apply(this,arguments);try{if(screen!=='app')return;const h=document.querySelector('.modp .modh h2');if(h&&!h.nextElementSibling?.classList?.contains('psub')&&PAGE_SUB[view]){h.insertAdjacentHTML('afterend',`<p class="psub">${esc(L(PAGE_SUB[view]))}</p>`);const w=document.createElement('div');w.className='ptw';h.parentNode.insertBefore(w,h);w.appendChild(h);w.appendChild(w.nextElementSibling)}
+ if(view==='home'&&(role==='admin'||role==='head')&&!$('.chartc')){const g=document.querySelector('.mainc .kgrid');const sec=g&&g.closest('section');if(sec)sec.insertAdjacentHTML('afterend',staffChart())}}catch(e){console.warn('v23',e)}};
+
 // ---------- start
 {const d=new Date();S.cur=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
 applyDoc();

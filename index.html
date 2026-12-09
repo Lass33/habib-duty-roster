@@ -241,7 +241,75 @@ html.dark .rs.pending{background:#3a2a10;color:#ffd79a}html.dark .rs.approved{ba
 
 
 
+
+
+
+
+/* v28: folding sections */
+.covt{display:flex!important;align-items:center;gap:10px!important;width:100%;justify-content:flex-start!important;background:var(--card)!important;border:1px solid var(--line)!important;border-radius:14px!important;min-height:52px!important;padding:0 16px!important;text-align:left}
+.covt .covtt{font-size:16px;font-weight:600;color:var(--ink)}.covt small{margin-inline-start:auto;font-size:13px}
+.covch{display:inline-block;font-size:22px;line-height:1;color:var(--mut);transition:transform .15s}.covt[aria-expanded=true] .covch{transform:rotate(90deg)}
+.foldb{margin-top:10px!important}.foldb[hidden]{display:none!important}
+@media print{.covsec .foldb[hidden]{display:block!important}.covsec ul.foldb[hidden]{display:grid!important}.covt{display:none!important}}
+/* v27: roster search */
+.rqbar{display:flex;align-items:center;gap:12px;margin:0 0 10px}
+.rqbox{position:relative;flex:0 1 360px}.rqbox svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--mut);pointer-events:none}
+.rqbox input{width:100%;box-sizing:border-box;padding-left:38px!important;background:var(--card)!important;border:1px solid var(--line)!important}
+#grid tr[hidden]{display:none}
+/* v26: one size everywhere (same as the side menu), darker menu */
+.ni{color:color-mix(in srgb,var(--ink) 88%,transparent)!important;font-weight:500!important}
+.ni svg{color:color-mix(in srgb,var(--ink) 75%,transparent)}
+.ni[aria-current=page]{background:var(--redsoft)!important;color:var(--ink)!important;font-weight:600!important;box-shadow:none!important}
+.ni[aria-current=page] svg{color:var(--red)!important}
+.sgrp{color:color-mix(in srgb,var(--ink) 60%,transparent)!important;font-weight:600!important}
+.sbrand b{font-size:14px}.sbrand small{font-size:12px}
+.mainc button:not(.icon):not(.link):not(.kcardx):not(.chipx):not(.bedt):not(.tvh):not(.tsx):not(.uchip):not(.tvt):not(.mnav button),#ov .box button:not(.icon):not(.link):not(.bedt):not(.uchip){min-height:38px!important;font-size:14px!important;font-weight:500!important;border-radius:10px!important;padding:0 14px!important}
+.mainc input:not([type=checkbox]):not([type=radio]):not([type=color]),.mainc select,#ov .box input:not([type=checkbox]):not([type=radio]):not([type=color]),#ov .box select{min-height:38px!important;font-size:14px!important;border-radius:10px!important}
+.topbar select,.topbar input,.topbar button{min-height:38px!important;font-size:14px!important}
+.topbar .icon{min-width:38px!important;width:38px}
+.tsearch input{min-height:38px!important}
+.pal2 .palsel span{font-size:14px;color:var(--ink);font-weight:500}
+.pal2 select{min-width:240px;color:var(--ink)}
+.pal2 select:invalid,.pal2 select option[hidden]{color:var(--mut)}
+.tacts button,.modp .tacts button{min-height:32px!important;font-size:13px!important;padding:0 12px!important}
+.lg2btn{min-height:46px!important;font-size:15px!important}
+/* v25: roster page */
+.rhd{padding-bottom:4px}.rsub{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.dot2{color:var(--mut)}
+.rdept{border:1px dashed transparent!important;background:transparent!important;min-height:30px!important;padding:2px 8px!important;font-size:14px!important;color:var(--mut)!important;border-radius:8px!important;width:auto;min-width:180px;box-shadow:none!important}
+.rdept:not([readonly]):hover,.rdept:focus{border-color:var(--line2)!important;background:var(--card)!important;color:var(--ink)!important}
+.rtools2 button{min-height:38px!important;font-size:13px!important;padding:0 12px!important;border-radius:10px!important;background:var(--card);border:1px solid var(--line)!important;font-weight:500!important}
+.rtools2 button.danger{color:var(--bad)}.rtools2 button.pri{background:var(--red)!important;color:#fff!important}
+.rtools2 svg{width:16px;height:16px}
+.pal2{margin:0 max(3vw,14px) 12px;padding:10px 12px!important;background:var(--card);border:1px solid var(--line);border-radius:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;position:static!important;box-shadow:none!important}
+.pal2 .palsel{display:flex;align-items:center;gap:8px;margin:0;font-size:13px;color:var(--mut)}.pal2 select{min-height:38px!important;font-size:14px!important;border-radius:10px!important;min-width:220px}
+.pal2 .chip{min-height:34px!important;border-radius:10px!important;font-size:13px!important;font-weight:500!important;box-shadow:none!important;border:1px solid var(--line)!important;background:var(--card)!important;color:var(--ink)!important;outline:0!important}
+.pal2 .chip[aria-pressed=true]{background:var(--redsoft)!important;border-color:var(--red)!important;color:var(--red)!important}
+.pal2 .chip.swap{color:var(--red)!important}
+.mainc .band .hint{font-size:12px}
+.pri:disabled,.pri[disabled]{background:var(--soft)!important;border-color:var(--line)!important;color:var(--mut)!important}
+.tsearch{min-width:200px}@media(max-width:1500px){.tsearch kbd{display:none}.tsearch input{padding-right:12px!important}}
+.mainc h2:not(.hh):not(.ptitle){font-family:inherit!important;text-transform:none!important;letter-spacing:-.01em!important;color:var(--ink)!important;font-weight:600!important}
+.mainc .band>h2,.mainc section>h2{font-size:18px!important;margin:0 0 6px}
+.mainc .wrap:has(#grid){border-radius:16px;border:1px solid var(--line)!important;background:var(--card)}
+#grid thead th{background:var(--soft);font-weight:600;font-size:13px}#grid thead th small{font-weight:400;color:var(--mut)}
+#grid thead th.we{background:color-mix(in srgb,var(--red) 7%,var(--soft))}
+#grid th.tdy{background:var(--red)!important;color:#fff!important}#grid th.tdy small{color:#fff!important}
+#grid td.tdyc{box-shadow:inset 1px 0 0 var(--red),inset -1px 0 0 var(--red)}
+#grid td.nm,#grid th.nm{font-size:14px}
 /* v24: sign-in and data table */
+.lgn2{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:linear-gradient(180deg,var(--pg) 0%,color-mix(in srgb,var(--red) 22%,var(--pg)) 100%)}
+.lg2card{width:100%;max-width:380px;background:var(--card);border-radius:28px;padding:36px 26px 26px;box-shadow:0 24px 60px rgba(15,40,50,.12)}
+.lg2brand{display:flex;align-items:center;justify-content:center;gap:12px;margin:6px 0 34px}.lg2brand img{width:52px;height:52px;border-radius:14px;object-fit:contain}.lg2brand b{font-size:24px;font-weight:600;letter-spacing:-.02em;color:var(--ink)}
+.lg2card h1{font-size:17px!important;font-weight:700!important;margin:0 0 4px!important;font-family:inherit!important;text-transform:none!important;letter-spacing:0!important;color:var(--ink)!important}
+.lg2sub{color:var(--mut);font-size:12px;margin:0 0 18px;line-height:1.5}
+.ifl2{position:relative;display:block;margin:0 0 10px}.ifl2>svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--mut);width:16px;height:16px;pointer-events:none}
+.ifl2 input{width:100%;box-sizing:border-box;min-height:44px!important;padding-left:38px!important;border-radius:10px!important;background:var(--card)!important;border:1px solid var(--line2)!important;font-size:13px!important}
+.ifl2 .eyeb svg{width:16px;height:16px}
+.lg2btn{width:100%;min-height:46px!important;border-radius:10px!important;font-size:15px!important;font-weight:600!important;margin-top:6px}
+.lg2fg{display:flex!important;width:fit-content;margin:14px auto 0!important;font-size:13px!important;font-weight:600!important;color:var(--red)!important;min-height:0!important}.lg2fgm{text-align:center;margin:6px 0 0}
+.lg2foot{margin-top:40px;text-align:center;font-size:12px;color:var(--mut)}.lg2foot p{margin:4px 0}.lg2foot .link{font-size:12px!important;font-weight:600!important;color:var(--red)!important;min-height:0!important;padding:0!important;display:inline}
+.lg2tiny{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:16px}.lg2tiny .link{color:var(--mut)!important;font-weight:400!important}.lg2tiny .ver{font-size:11px}
+@media(max-width:480px){.lgn2{padding:0;align-items:stretch;background:var(--card)}.lg2card{max-width:none;border-radius:0;box-shadow:none;padding-top:72px}}
 .lgn{min-height:100vh;display:grid;grid-template-columns:1.05fr 1fr;background:var(--pg)}
 .lgart{background:linear-gradient(160deg,var(--redsoft),color-mix(in srgb,var(--red) 22%,var(--card)));display:flex;align-items:flex-end;padding:48px}
 .lgart-in{max-width:440px}.lgart h2{font-size:40px!important;font-weight:600!important;line-height:1.1!important;font-family:inherit!important;text-transform:none!important;color:var(--ink)!important;margin:28px 0 10px;letter-spacing:-.02em}.lgart p{color:var(--mut);font-size:16px;margin:0}
@@ -374,6 +442,65 @@ h1.hh{font-size:24px;font-weight:600}
 .otg{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}.otcol{display:grid;gap:8px;align-content:start}.otcol h3{margin:0}
 @media(max-width:700px){.topbar .hsel{max-width:112px;min-width:0}.topbar .ptitle{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 .chkr{display:flex;gap:12px;flex-wrap:wrap;margin:4px 0 6px;font-size:13px}
+
+/* v29: clinical slate colours + rail and pill navigation */
+:root{--bg:#F8FAFC;--pg:#F1F5F9;--card:#FFFFFF;--ink:#0F172A;--mut:#64748B;--line:#E2E8F0;--line2:#CBD5E1;--soft:#F1F5F9;--we:#F1F5F9;--bad:#DC2626;--ok:#059669;--warn:#D97706;--vio:#7C3AED}
+html.dark{--bg:#0B1120;--pg:#0B1120;--card:#111827;--ink:#E5E7EB;--mut:#94A3B8;--line:#1F2937;--line2:#334155;--soft:#1E293B;--we:#172033;--bad:#F87171}
+body,button,input,select,textarea{font-family:Inter,'IBM Plex Sans Arabic',system-ui,-apple-system,'Segoe UI',sans-serif!important}
+html[dir=rtl] body,html[dir=rtl] button,html[dir=rtl] input{font-family:'IBM Plex Sans Arabic',Inter,system-ui,sans-serif!important}
+.kcardx b,.kpi b,.tvtab td,#grid td,.apt td,.chy,.erh,.lgdd{font-variant-numeric:tabular-nums}
+body,.mainc,.fx{background:var(--pg)!important}
+.fx{min-height:100vh}
+.fx>.side{position:fixed!important;top:0;bottom:0;inset-inline-start:0;height:auto!important;transform:translateX(-105%);transition:transform .2s;box-shadow:0 10px 40px #0003;z-index:60}
+html[dir=rtl] .fx>.side{transform:translateX(105%)}
+.navopen .fx>.side{transform:none!important}.navopen .scrim{display:block;position:fixed;inset:0;background:#0f172a55;z-index:55}
+.fxtop{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:16px;padding:14px 24px;background:color-mix(in srgb,var(--pg) 85%,transparent);backdrop-filter:blur(10px)}
+.fxbrand{display:flex;align-items:center;gap:10px;min-width:0;flex:0 0 auto}.fxbrand img{width:40px;height:40px;border-radius:12px;object-fit:contain;background:var(--card);border:1px solid var(--line);padding:4px}
+.fxbrand b{display:block;font-size:16px;font-weight:600;white-space:nowrap}.fxbrand small{display:block;font-size:11px;color:var(--mut);white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis}
+.fxpills{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px;margin:0 auto;overflow-x:auto;scrollbar-width:none;max-width:52vw}
+.fxp{flex:none;min-height:36px!important;padding:0 16px!important;border-radius:999px!important;border:0!important;background:transparent!important;color:var(--mut)!important;font-size:14px!important;font-weight:500!important;box-shadow:none!important;white-space:nowrap}
+.fxp:hover{color:var(--ink)!important;background:var(--soft)!important}.fxp.on{background:var(--red)!important;color:#fff!important}
+.fxtop .topbar{position:static!important;background:transparent!important;border:0!important;padding:0!important;flex:0 1 auto;flex-wrap:nowrap!important;gap:8px;min-width:0}
+.fxtop .topbar #menuBtn{display:none}
+.fxtop .topbar>button,.fxtop .topbar .icon,.fxtop #acctBtn{border-radius:999px!important;background:var(--card)!important;border:1px solid var(--line)!important;min-height:40px!important}
+.fxtop .topbar .icon{width:40px;min-width:40px!important;padding:0!important}
+.fxtop .topbar select,.fxtop .topbar input[type=month]{border-radius:999px!important;background:var(--card)!important}
+.fxtop .tsearch{flex:0 1 220px;min-width:160px}.fxtop .tsearch input{border-radius:999px!important}
+.fxtop .status{display:none}.fxtop .rtag{display:none}
+.fxbody{display:flex;gap:0}
+.fxrail{position:sticky;top:76px;align-self:flex-start;display:flex;flex-direction:column;gap:10px;padding:8px 14px 8px 24px;flex:none}
+.fxr{position:relative;width:46px!important;height:46px;min-height:46px!important;min-width:46px!important;padding:0!important;border-radius:50%!important;background:var(--card)!important;border:1px solid var(--line)!important;color:var(--ink)!important;box-shadow:none!important}
+.fxr svg{width:20px;height:20px}.fxr.on{background:var(--red)!important;border-color:var(--red)!important;color:#fff!important}
+.fxham{margin-bottom:8px}
+.fxtip{position:absolute;inset-inline-start:56px;top:50%;transform:translateY(-50%);background:var(--ink);color:var(--card);font-size:12px;padding:5px 10px;border-radius:8px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s;z-index:5}
+.fxr:hover .fxtip,.fxr:focus-visible .fxtip{opacity:1}
+.fx .mainc{padding:0 24px 40px 8px;min-width:0}
+.fx .band{padding-left:0;padding-right:0}
+.hcard,.kcardx,.erc,.otc,.ppane,.tvwrap,.mainc .wrap,.pal2,.covt,.kpi{border-radius:22px!important;border:1px solid var(--line)!important;background:var(--card)!important;box-shadow:0 1px 2px rgba(15,23,42,.04)!important}
+.kcardx{padding:20px 22px!important}.kcardx b{font-size:32px!important;font-weight:600!important}
+h1.hh{font-size:40px!important;font-weight:600!important;letter-spacing:-.02em}
+.modp .modh h2{font-size:28px!important;font-weight:600!important;letter-spacing:-.02em}
+.mainc button:not(.icon):not(.link):not(.kcardx):not(.chipx):not(.bedt):not(.tvh):not(.tsx):not(.uchip):not(.tvt):not(.fxp):not(.fxr):not(.covt),#ov .box button:not(.icon):not(.link):not(.bedt):not(.uchip){border-radius:999px!important;background:var(--card)!important;border:1px solid var(--line)!important;color:var(--ink)!important}
+#grid button,#cov button{border-radius:6px!important;background:transparent!important;border:0!important}
+#ov .box button:not(.icon):not(.link):not(.bedt):not(.uchip):hover,.mainc .modacts button:hover{background:var(--soft)!important}
+.mainc button.pri,#ov .box button.pri,.pri{background:var(--red)!important;color:#fff!important;border-color:var(--red)!important}
+.mainc button.danger,#ov .box button.danger{color:var(--bad)!important;background:color-mix(in srgb,var(--bad) 8%,var(--card))!important}
+.mainc input:not([type=checkbox]):not([type=radio]):not([type=color]),.mainc select{border-radius:12px!important;background:var(--card)!important;border:1px solid var(--line)!important}
+.uchips,.tvtabs,.tabs{gap:4px!important;background:var(--soft);border-radius:999px;padding:4px;display:inline-flex!important;max-width:100%;border:0!important;margin-bottom:12px}
+.uchip,.tvt{border-radius:999px!important;border:0!important;background:transparent!important;color:var(--mut)!important;min-height:34px!important}
+.uchip.on,.tvt.on{background:var(--card)!important;color:var(--ink)!important;box-shadow:0 1px 3px rgba(15,23,42,.12)!important}
+.tvdark{background:var(--ink)!important;color:var(--card)!important}
+.tgl:checked{background:var(--red)!important}
+.tvtab th,.apt th{background:var(--soft)!important;border-bottom:0!important;font-size:12px!important;color:var(--mut)!important;font-weight:500!important}
+.tvtab thead tr th:first-child,.apt tr:first-child th:first-child{border-radius:12px 0 0 12px}.tvtab thead tr th:last-child,.apt tr:first-child th:last-child{border-radius:0 12px 12px 0}
+.tvwrap{padding:8px}.tvtab td{border-bottom:1px solid var(--line)}
+.lga,.xbad,.tagx,.achip{border-radius:999px!important}
+.lga::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin-inline-end:6px;vertical-align:1px}
+.ap-active{background:#ECFDF5!important;color:#047857!important}.ap-pending{background:#FFFBEB!important;color:#B45309!important}.ap-suspended{background:#FEF2F2!important;color:#B91C1C!important}.lg-save{background:#F5F3FF!important;color:#6D28D9!important}
+html.dark .ap-active{background:#05966922!important;color:#6EE7B7!important}html.dark .ap-pending{background:#D9770622!important;color:#FCD34D!important}html.dark .ap-suspended{background:#DC262622!important;color:#FCA5A5!important}html.dark .lg-save{background:#7C3AED22!important;color:#C4B5FD!important}
+@media(max-width:1600px){.fxbrand span{display:none}.fxpills{max-width:44vw}.fxtop .hsel{max-width:150px}.fxtop .tsearch{flex:0 0 40px;min-width:40px;transition:flex-basis .2s}.fxtop .tsearch input{padding-right:0!important;color:transparent}.fxtop .tsearch input::placeholder{color:transparent}.fxtop .tsearch:focus-within{flex-basis:240px}.fxtop .tsearch:focus-within input{color:var(--ink)}.fxtop .tsearch:focus-within input::placeholder{color:var(--mut)}}
+@media(max-width:1250px){.fxtop .topbar #langBtn,.fxtop .topbar .langb{display:none}.fxpills{max-width:38vw}}
+@media(max-width:900px){.fxtop{flex-wrap:wrap;padding:10px 14px}.fxtop .topbar{flex-wrap:wrap!important;flex:1 1 100%!important;width:100%}.fxbrand{display:none}.fxpills,.fxrail{display:none}.fxtop .topbar #menuBtn{display:inline-flex}.fx .mainc{padding:0 14px 90px}.fxbrand small{display:none}h1.hh{font-size:28px!important}}
 </style>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
@@ -541,7 +668,7 @@ const pageWrap=(title,actions,body)=>`<section class="band modp"><div class="mod
 // ---------- hospital setup (admin)
 function setupModal(){if(!isAdmin())return;const dp=S.depts||[],lt=leaveTypes(),P=r=>PERMS.map(([k,l])=>`<tr><td>${esc(L(l))}</td>${['head','employee'].map(rr=>`<td style="text-align:center"><input type="checkbox" data-perm="${rr}.${k}" ${perm(rr,k)?'checked':''} aria-label="${esc(rr+' '+l)}"></td>`).join('')}</tr>`).join('');
  modal(`<h3>${L('Hospital setup')}</h3>
- <fieldset class="sg"><legend>${L('Brand colour')}</legend><div class="hrow"><input type="color" id="brandC" value="${esc(/^#[0-9a-f]{6}$/i.test(S.brand||'')?S.brand:'#0E7490')}" aria-label="${L('Brand colour')}" style="width:64px;min-height:44px;padding:2px">${['#0E7490','#1D4ED8','#047857','#7C3AED','#B42318','#C2410C'].map(c=>`<button type="button" class="icon" data-bc="${c}" aria-label="${c}" style="background:${c};border-color:${c}"></button>`).join('')}</div><p class="hint">Buttons, menu and highlights use this colour for this hospital. Change the logo in ${T('b_settings')}.</p></fieldset>
+ <fieldset class="sg"><legend>${L('Brand colour')}</legend><div class="hrow"><input type="color" id="brandC" value="${esc(/^#[0-9a-f]{6}$/i.test(S.brand||'')?S.brand:'#0284C7')}" aria-label="${L('Brand colour')}" style="width:64px;min-height:44px;padding:2px">${['#0E7490','#1D4ED8','#047857','#7C3AED','#B42318','#C2410C'].map(c=>`<button type="button" class="icon" data-bc="${c}" aria-label="${c}" style="background:${c};border-color:${c}"></button>`).join('')}</div><p class="hint">Buttons, menu and highlights use this colour for this hospital. Change the logo in ${T('b_settings')}.</p></fieldset>
  <fieldset class="sg"><legend>${L('Departments')}</legend><div id="dpList">${dp.map(d=>`<div class="hrow" data-dp="${esc(d.id)}"><input value="${esc(d.name)}" aria-label="Department name" maxlength="60"><button type="button" class="danger" data-dpdel>${L('Remove')}</button></div>`).join('')}</div><div class="hrow"><input id="dpNew" placeholder="e.g. Emergency, Pediatrics" maxlength="60"><button type="button" id="dpAdd">${L('Add')}</button></div></fieldset>
  <p class="hint" style="margin:-6px 0 14px">Set each person's department and role in <b>Users</b>: search the person, then open their profile.</p>
  <fieldset class="sg"><legend>${L('Leave types')}</legend><div id="ltList">${lt.map(x=>`<div class="ltr" data-lt="${esc(x.id)}"><label>${L('Name')}<input data-k="name" value="${esc(x.name)}"></label><label>${L('Days per year')}<input data-k="days" type="number" min="0" value="${esc(x.days)}"></label><label>${L('Roster code')}<select data-k="code"><option value="">—</option>${S.codes.map(c=>`<option ${x.code===c.c?'selected':''}>${esc(c.c)}</option>`).join('')}</select></label></div>`).join('')}</div><p class="hint">When a leave is approved, the roster code is written on those days.</p></fieldset>
@@ -825,7 +952,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
 document.addEventListener('change',async e=>{const t=e.target;if(t.id==='ptH'){PT.h=t.value;PT.dept='';await loadPtInfo();ptRender()}else if(t.id==='ptD'){PT.dept=t.value;PT.doc='';ptRender()}else if(t.id==='ptDate'){PT.date=t.value;loadSlots()}});
 
 // =================== v15 professional layout ===================
-function applyBrand(){const b=/^#[0-9a-f]{6}$/i.test(S.brand||'')?S.brand:'#0E7490',r=document.documentElement.style;
+function applyBrand(){const b=/^#[0-9a-f]{6}$/i.test(S.brand||'')?S.brand:'#0284C7',r=document.documentElement.style;
  if(dark()){r.setProperty('--red',`color-mix(in srgb, ${b} 55%, white)`);r.setProperty('--redh',`color-mix(in srgb, ${b} 40%, white)`);r.setProperty('--redsoft',`color-mix(in srgb, ${b} 28%, #1c1c20)`)}
  else{r.setProperty('--red',b);r.setProperty('--redh',`color-mix(in srgb, ${b} 80%, black)`);r.setProperty('--redsoft',`color-mix(in srgb, ${b} 12%, white)`)}}
 const PAGE_T={er:'ER board',beds:'Beds',ot:'Operating theatre',hr:'Staff records',stock:'Inventory',buy:'Purchasing',home:'Dashboard',stats:'Analytics',roster:'Roster',today:'Today',avail:'Availability',leave:'Leave',jobs:'Jobs',booking:'Booking',patients:'Patients',reports:'Reports'};
@@ -1201,15 +1328,15 @@ function render(){if(QUEUE){$('#root').innerHTML=fb?queuePage():'';return}applyB
  if(view!=='roster'&&!navList().some(x=>x[0]===view))view='roster';
  if(view!=='roster'){$('#root').innerHTML=shell(modHTML());status();meBar();afterView();return}
  $('#root').innerHTML=shell(rosterHead()+`
- ${role==='admin'||(role==='employee'&&canRow(myStaff))?`<div class="band pal pal2" role="toolbar" aria-label="Shift to paint"><label class="palsel"><span>${esc(L('Shift'))}</span><select id="brushSel" aria-label="Shift to paint">${Object.keys(CATS).filter(k=>groups[k]).map(k=>`<optgroup label="${esc(catL(k))}">${groups[k].map(c=>`<option value="${esc(c.c)}" ${c.c===brush?'selected':''}>${esc(c.c)} — ${esc(c.d)}${c.h?' · '+esc(c.h):''}</option>`).join('')}</optgroup>`).join('')}${brush==='__swap'||brush===''?`<option value="" selected hidden>—</option>`:''}</select></label>
+ ${role==='admin'||(role==='employee'&&canRow(myStaff))?`<div class="band pal pal2" role="toolbar" aria-label="Shift to paint"><label class="palsel"><span>${esc(L('Shift'))}</span><select id="brushSel" aria-label="Shift to paint">${Object.keys(CATS).filter(k=>groups[k]).map(k=>`<optgroup label="${esc(catL(k))}">${groups[k].map(c=>`<option value="${esc(c.c)}" ${c.c===brush?'selected':''}>${esc(c.c)} — ${esc(c.d)}${c.h?' · '+esc(c.h):''}</option>`).join('')}</optgroup>`).join('')}${brush==='__swap'||brush===''?`<option value="" selected hidden>${esc(L('Choose a shift…'))}</option>`:''}</select></label>
  <span class="palrec">${recentB.filter(c=>codeOf(c)).map(c=>{const x=codeOf(c);return `<span class="rchip"><button class="chip k-${x.cat}" data-b="${esc(c)}" aria-pressed="${c===brush}" title="${esc(x.d+(x.h?' · '+x.h:''))}">${esc(c)}</button><button class="rx" data-rmrec="${esc(c)}" aria-label="Remove ${esc(c)} from quick shifts" title="Remove from quick shifts">×</button></span>`}).join('')}</span><span class="grow"></span>
  ${isAdmin()?`<button class="chip swap" data-b="__swap" aria-pressed="${brush==='__swap'}">${T('p_swapchip')}</button>`:''}<button class="chip erase" data-b="" aria-pressed="${brush===''}">${T('p_erase')}</button></div>`:''}
  ${paraHTML('top')}<section class="band">${hid('hint')||!isAdmin()?'':`<p class="hint" style="margin:0 0 10px">${T('hint')}</p>`}
  <div class="wrap"><table class="grid" id="grid"><thead><tr><th class="sn">${T('h_num')}</th><th class="nm" style="padding-inline-start:8px;text-align:start">${T('h_doctor')}</th>${days.map(d=>`<th class="${isWe(d)?'we':''}${wd(d)===6?' wk':''}">${d}<small>${esc(wdn(wd(d)))}</small></th>`).join('')}${TOT.map(([k])=>`<th class="t">${T('tot_'+k)}</th>`).join('')}<th class="t">${T('h_total')}</th><th class="t">${T('h_hrs')}</th></tr></thead>
  <tbody>${visStaff().length?visStaff().map((s,i)=>`<tr data-row="${esc(s.id)}" class="${canRow(s.id)?'':'ro'}${s.id===myStaff?' mine':''}"><td class="sn">${i+1}</td><td class="nm">${isAdmin()?`<button class="who" data-edit="${esc(s.id)}">`:'<div class="who">'}${esc(s.name)}<small>${esc([s.title,s.emp,s.mob].filter(Boolean).join(' · '))}</small>${isAdmin()?'</button>':'</div>'}</td>${days.map(d=>cellHTML(s.id,d,(m[s.id]||{})[d])).join('')}${totCells(s.id)}</tr>`).join(''):`<tr><td></td><td class="nm" style="padding:16px 8px">${T('empty')}</td></tr>`}</tbody></table></div></section>
- ${swapList()}${`<section class="band"><h2>${T('s_cov')}</h2>${hid('covHint')?'':`<p class="hint" style="margin:-4px 0 10px">${T('s_covHint')}</p>`}<div class="wrap" style="max-height:none"><table class="grid cov" id="cov"></table></div></section>`}
+ ${swapList()}${`<section class="band covsec"><button type="button" class="covt" data-fold="cov" aria-expanded="${foldOpen('cov')}"><span class="covch">›</span><span class="covtt">${T('s_cov')}</span><small class="mut">${esc(L(foldOpen('cov')?'Hide':'Show'))}</small></button><div data-foldb="cov" ${foldOpen('cov')?'':'hidden'} class="foldb">${hid('covHint')?'':`<p class="hint" style="margin:4px 0 10px">${T('s_covHint')}</p>`}<div class="wrap" style="max-height:none"><table class="grid cov" id="cov"></table></div></div></section>`}
  <section class="band"><div class="sig3 sig">${['prepared','reviewed','approved'].map(k=>`<div><label for="sig-${k}">${T('sig_'+k)}</label><textarea id="sig-${k}" data-sig="${k}" ${isAdmin()?'':'readonly'}>${esc(S[k])}</textarea></div>`).join('')}</div></section>${paraHTML('bottom')}
- <section class="band legband"><h2>${T('s_legend')}</h2><ul class="leg">${S.codes.map(c=>`<li><b class="k-${c.cat}">${esc(c.c)}</b><span class="ld">${esc(c.d)}</span><span class="lh">${esc(c.h)}</span></li>`).join('')}</ul></section>`);
+ <section class="band legband covsec"><button type="button" class="covt" data-fold="leg" aria-expanded="${foldOpen('leg')}"><span class="covch">›</span><span class="covtt">${T('s_legend')}</span><small class="mut">${esc(L(foldOpen('leg')?'Hide':'Show'))}</small></button><ul class="leg foldb" data-foldb="leg" ${foldOpen('leg')?'':'hidden'}>${S.codes.map(c=>`<li><b class="k-${c.cat}">${esc(c.c)}</b><span class="ld">${esc(c.d)}</span><span class="lh">${esc(c.h)}</span></li>`).join('')}</ul></section>`);
  renderCov();status();meBar();
 }
 function meBar(){const b=$('#meBar');if(!b||screen!=='app')return;if(role==='admin'){const pc=pendingCount();b.innerHTML=(adminWarn?`<div class="band mebar warn">${esc(adminWarn)}</div>`:'')+(pc?`<div class="band mebar"><b>${pc} request${pc>1?'s':''} waiting</b><span>Doctors asked for days off, swaps or cover.</span><button id="reqInbox2" class="pri" style="margin-inline-start:auto;min-height:38px">Review requests</button></div>`:'');return}
@@ -1579,7 +1706,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
 }});
 
 // ---------- accounts, roles and live data (Firebase)
-const APPV='v24',FBV='10.12.2',LOGIN_DOMAIN='example.com';
+const APPV='v29',FBV='10.12.2',LOGIN_DOMAIN='example.com';
 const FBC=window.FIREBASE_CONFIG||{};
 const C_=(c,d,h,hrs,cat)=>({c,d,h,hrs,cat,min:0});
 const DEFAULT_CODES=[C_('D','Day shift','8:00-20:00',12,'day'),C_('E','Evening shift','10:00-22:00',12,'evening'),C_('N','Night shift','20:00-8:00',12,'night'),C_('AD','Admin day','9:00-19:00',10,'admin'),C_('OR','Orientation','',0,'admin'),C_('AL','Annual leave','',0,'leave'),C_('EL','Eid leave','',0,'leave'),C_('EmL','Emergency leave','',0,'leave'),C_('SL','Sick leave','',0,'leave'),C_('OFF','Off request','',0,'off')];
@@ -2355,15 +2482,17 @@ Object.assign(IC,{lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path 
 Object.assign(AR,{'Welcome back!':'مرحباً بعودتك!','Sign in to see your roster, requests and team.':'سجّل الدخول لرؤية جدولك وطلباتك وفريقك.','Your roster, under control.':'جدولك تحت السيطرة.','Shifts, leave, part-time availability and approvals in one place.':'المناوبات والإجازات وتوفر الدوام الجزئي والموافقات في مكان واحد.','New here?':'جديد هنا؟','Show password':'إظهار كلمة المرور','All staff':'كل الموظفين','Part-timers':'الدوام الجزئي','Full-time':'دوام كامل','Part-time':'دوام جزئي','Expiring licences':'رخص قاربت على الانتهاء','New view':'عرض جديد','Filters':'التصفية','Columns':'الأعمدة','Not grouped':'بدون تجميع','Group by department':'تجميع حسب القسم','Group by type':'تجميع حسب نوع الدوام','Name':'الاسم','Type':'النوع','Contract':'العقد','SCFHS licence':'رخصة الهيئة','Shifts':'المناوبات','Hours':'الساعات','Overtime':'ساعات إضافية','selected':'محدد','Clear':'مسح','Expired':'منتهية','Within 60 days':'خلال 60 يوماً','Licence status':'حالة الرخصة','Save view':'حفظ العرض','View name':'اسم العرض','Open profile':'فتح الملف','Leave days':'أيام الإجازة'});
 
 // ----- sign-in
-function loginPage(){return `<main class="lgn"><section class="lgart" aria-hidden="true"><div class="lgart-in"><div class="mini">${Array.from({length:35},(_,i)=>`<i class="${[2,9,10,16,23,24,30].includes(i)?'n':[4,11,12,18,25,31,32].includes(i)?'d':i%7===6?'o':''}"></i>`).join('')}</div><h2>${esc(L('Your roster, under control.'))}</h2><p>${esc(L('Shifts, leave, part-time availability and approvals in one place.'))}</p></div></section>
- <section class="lgf"><div class="lgcard"><div class="lgbrand"><img src="${logo()}" alt=""><span><b>${T('title')}</b><small>${esc(S.org||'Dr. Sulaiman Al Habib Medical Group')}</small></span></div>
- <h1>${esc(L('Welcome back!'))}</h1><p class="lgsub">${esc(L('Sign in to see your roster, requests and team.'))}</p>
- <form id="loginF" class="gf"><label class="ifl"><span class="sr-only">Employee ID, email or mobile</span>${ic('idc')}<input id="gId" autocomplete="username" inputmode="text" required placeholder="${esc(L('Employee ID, email or mobile'))}"></label>
- <label class="ifl"><span class="sr-only">Password</span>${ic('lock')}<input id="gPw" type="password" autocomplete="current-password" required placeholder="${esc(L('Password'))}"><button type="button" class="eyeb" id="pwEye" aria-label="${esc(L('Show password'))}">${ic('eye')}</button></label>
- <p class="gerr" id="gErr" role="alert">${esc(gateMsg)}</p><button class="pri wide lgbtn" id="gGo">Sign in</button></form>
- <p class="hint" style="text-align:center">Forgot your password? Ask the admin to reset it.</p>
- <div class="lgalt"><button class="wide" id="toSignup">${ic('brief')}Apply for part-time work</button><button class="wide" id="toBook">${ic('heart')}Book a doctor visit</button></div>
- <div class="lgfoot"><button class="link" id="toSetup">Setting up a new roster?</button>${langBtn()}<span class="ver">${APPV}</span></div></div></section></main><div id="meBar"></div>`}
+function loginPage(){return `<main class="lgn2"><div class="lg2card">
+ <div class="lg2brand"><img src="${logo()}" alt=""><b>${T('title')}</b></div>
+ <h1>${esc(L('Welcome back!'))}</h1><p class="lg2sub">${esc(L('Sign in to see your roster, requests and team.'))}</p>
+ <form id="loginF" class="gf"><label class="ifl2"><span class="sr-only">Employee ID, email or mobile</span>${ic('idc')}<input id="gId" autocomplete="username" inputmode="text" required placeholder="${esc(L('Employee ID, email or mobile'))}"></label>
+ <label class="ifl2"><span class="sr-only">Password</span>${ic('lock')}<input id="gPw" type="password" autocomplete="current-password" required placeholder="${esc(L('Password'))}"><button type="button" class="eyeb" id="pwEye" aria-label="${esc(L('Show password'))}">${ic('eye')}</button></label>
+ <p class="gerr" id="gErr" role="alert">${esc(gateMsg)}</p><button class="pri lg2btn" id="gGo">Sign in</button></form>
+ <button type="button" class="link lg2fg" id="fgPw">${esc(L('Forgot your password?'))}</button><p class="hint lg2fgm" id="fgMsg" hidden>${esc(L('Ask the admin to reset it to your employee ID.'))}</p>
+ <div class="lg2foot"><p>${esc(L('Not registered yet?'))} <button type="button" class="link" id="toSignup">${esc(L('Apply for part-time work'))}</button></p><p>${esc(L('Patient?'))} <button type="button" class="link" id="toBook">${esc(L('Book a doctor visit'))}</button></p>
+ <div class="lg2tiny"><button class="link" id="toSetup">Setting up a new roster?</button>${langBtn()}<span class="ver">${APPV}</span></div></div></div></main><div id="meBar"></div>`}
+document.addEventListener('click',e=>{if(e.target.closest('#fgPw')){const m=$('#fgMsg');if(m)m.hidden=!m.hidden}});
+Object.assign(AR,{'Choose a shift…':'اختر مناوبة…','Forgot your password?':'نسيت كلمة المرور؟','Ask the admin to reset it to your employee ID.':'اطلب من المسؤول إعادة تعيينها إلى رقمك الوظيفي.','Not registered yet?':'لست مسجلاً بعد؟','Patient?':'مريض؟','Apply for part-time work':'قدّم على عمل بدوام جزئي','Book a doctor visit':'احجز موعداً مع طبيب'});
 document.addEventListener('click',e=>{const b=e.target.closest('#pwEye');if(!b)return;const i=$('#gPw');i.type=i.type==='password'?'text':'password';b.classList.toggle('on',i.type==='text')});
 
 // ----- staff data table
@@ -2420,6 +2549,52 @@ document.addEventListener('change',e=>{if(screen!=='app'||view!=='hr')return;con
  if(t.dataset.tvf){tvSet(tv=>{tv.f={...tv.f,[t.dataset.tvf]:t.value};tv.view=''});return}
  if(t.id==='tvG'){tvSet(tv=>tv.grp=t.value);return}});
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='tvQ'){ERP.tv.q=e.target.value;const p=e.target.selectionStart;render();const i=$('#tvQ');if(i){i.focus();i.setSelectionRange(p,p)}}});
+
+// ---------- v25: roster page in the same style as the other pages
+rosterHead=function(){const edit=role==='admin'||(role==='employee'&&canRow(myStaff));
+ return `<section class="band modp rhd"><div class="modh"><div class="ptw"><h2>${T('title')}</h2><p class="psub rsub"><span>${esc(mName())}</span>${isAdmin()||S.dept?`<span class="dot2">·</span><input class="dept rdept" id="dept" value="${esc(S.dept)}" placeholder="${esc(L('Unit or department'))}" aria-label="Unit or department" ${isAdmin()?'':'readonly'}>`:''}</p></div>
+ <div class="modacts rtools2">${isAdmin()?`<button id="addDoc">${ic('user')}${T('b_add')}</button><button id="swapBtn">${ic('swap')}${T('b_swap')}</button>`:''}${edit?`<button id="assign">${ic('cal')}${T('b_assign')}</button>`:''}${isAdmin()?`<button id="impTop">${ic('dl')}${esc(L('Import Excel'))}</button><input type="file" id="impX2" hidden accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"><button id="eraseBtn" class="danger">${ic('trash')}${esc(L('Erase'))}</button>`:''}<button id="pdf">${ic('dl')}${T('b_pdf')}</button>${role==='employee'?`<button id="reqNew2" class="pri">${ic('swap')}Request a change</button>`:''}</div></div></section>`};
+function markToday(){if(view!=='roster')return;const t=new Date(),k=isoD(t).slice(0,7);if(k!==S.cur)return;const g=$('#grid');if(!g)return;const ths=[...g.querySelectorAll('thead th')];const idx=ths.findIndex(th=>th.firstChild&&th.firstChild.nodeType===3&&th.firstChild.textContent.trim()===String(t.getDate())&&!th.classList.contains('t'));if(idx<0)return;ths[idx].classList.add('tdy');g.querySelectorAll('tbody tr').forEach(r=>{const c=r.children[idx];if(c)c.classList.add('tdyc')})}
+const _render25=render;render=function(){_render25.apply(this,arguments);try{markToday()}catch(e){}};
+
+// ---------- v27: search in the doctors table
+let rosterQ='';
+function rqApply(){const g=$('#grid');if(!g)return;const q=rosterQ.trim().toLowerCase();let n=0,t=0;g.querySelectorAll('tbody tr').forEach(r=>{const nm=r.querySelector('.nm,td:nth-child(2)');if(!nm)return;t++;const ok=!q||nm.textContent.toLowerCase().includes(q);r.hidden=!ok;if(ok)n++});const c=$('#rqCount');if(c)c.textContent=q?`${n} ${L('of')} ${t}`:`${t} ${L('doctors')}`}
+function rqInject(){if(view!=='roster'||$('#rq'))return rqApply();const w=$('#grid')&&$('#grid').closest('.wrap');if(!w)return;
+ w.insertAdjacentHTML('beforebegin',`<div class="rqbar"><div class="rqbox">${ic('search')}<input id="rq" type="search" placeholder="${esc(L('Search doctors by name, ID or mobile'))}" value="${esc(rosterQ)}" autocomplete="off"></div><span class="mut" id="rqCount"></span></div>`);rqApply()}
+const _render27=render;render=function(){_render27.apply(this,arguments);try{rqInject()}catch(e){}};
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='rq'){rosterQ=e.target.value;rqApply()}});
+document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='rq'&&e.key==='Escape'){e.target.value='';rosterQ='';rqApply()}});
+Object.assign(AR,{'Search doctors by name, ID or mobile':'ابحث عن طبيب بالاسم أو الرقم أو الجوال','doctors':'أطباء'});
+
+
+// ---------- v28: daily coverage and shift codes fold away until you open them
+const foldOpen=k=>{try{return localStorage.getItem('hmg_fold_'+k)==='1'}catch(e){return false}};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-fold]');if(!t)return;const k=t.dataset.fold,o=!foldOpen(k);try{localStorage.setItem('hmg_fold_'+k,o?'1':'0')}catch(x){}t.setAttribute('aria-expanded',o);const b=document.querySelector('[data-foldb="'+k+'"]');if(b)b.hidden=!o;t.querySelector('small').textContent=L(o?'Hide':'Show')});
+Object.assign(AR,{'Show':'إظهار','Hide':'إخفاء'});
+
+
+// ---------- v29: top pill navigation, icon rail, soft cards (dashboard style)
+try{if(!document.getElementById('fxFont'))document.head.insertAdjacentHTML('beforeend','<link id="fxFont" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap">')}catch(e){}
+Object.assign(IC,{menu2:'<path d="M5 8h14M5 12h14M5 16h14"/>',admin:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'});
+const FX_L=[['My work','grid'],['Department','heart'],['Operations','box'],['Insights','chart'],['Administration','admin']];
+let fxLayer='';
+function fxGroupOf(x){let k=NAV_G[x[0]]||'Department';if(x[0]==='hr')k=role==='admin'||role==='hr'||role==='head'?'Operations':'My work';if(x[0]==='stock'&&role==='nurse')k='Department';return k}
+function fxAdmin(){const r=[];if(role==='hr')r.push(['applBtn','Applicants']);if(isAdmin()){r.push(['usersBtn','Users'],['setupBtn','Hospital setup'],['setBtn','Settings']);if(live&&authUser)r.push(['reqInbox','Requests']);r.push(['applBtn','Applicants'],['logBtn','Activity log']);if(isOwner)r.push(['hospBtn','Hospitals'])}return r}
+function fxLayers(){const N=navList(),g={};N.forEach(x=>{(g[fxGroupOf(x)]=g[fxGroupOf(x)]||[]).push(x)});const A=fxAdmin();if(A.length)g['Administration']=A.map(([id,l])=>['@'+id,'gear',l]);return g}
+function fxCur(){const g=fxLayers();if(fxLayer&&g[fxLayer])return fxLayer;for(const k in g)if(g[k].some(x=>x[0]===view))return k;return Object.keys(g)[0]}
+const _shell29=shell;shell=function(content){const N=navList();if(!N.length)return _shell29(content);const g=fxLayers(),cur=fxCur(),items=g[cur]||[];
+ const pill=x=>x[0].startsWith('@')?`<button type="button" class="fxp" data-px="${esc(x[0].slice(1))}">${esc(L(x[2]))}${x[0]==='@reqInbox'&&pendingCount()?`<span class="badge">${pendingCount()}</span>`:''}</button>`:`<button type="button" class="fxp ${view===x[0]?'on':''}" data-view="${x[0]}">${navLabel(x[0],x[2])}</button>`;
+ const hn=hospName(HID)!=='Main hospital'?hospName(HID):(S.dept||hospName(HID));
+ return `<div class="fx">${sideHTML()}<header class="fxtop"><div class="fxbrand"><img src="${logo()}" alt=""><span><b>${esc(hn)}</b><small>${esc(S.org||'')}</small></span></div><nav class="fxpills" aria-label="${esc(L(cur))}">${items.map(pill).join('')}</nav>${topHTML()}</header>
+ <div class="fxbody"><nav class="fxrail" aria-label="Menu"><button type="button" class="fxr fxham" id="menuBtn3" aria-label="Menu" title="${esc(L('Menu'))}">${ic('menu2')}</button>${FX_L.filter(([k])=>g[k]).map(([k,i])=>`<button type="button" class="fxr ${k===cur?'on':''}" data-layer="${esc(k)}" aria-label="${esc(L(k))}" title="${esc(L(k))}">${ic(i)}<span class="fxtip">${esc(L(k))}</span></button>`).join('')}</nav>
+ <div class="mainc"><div id="meBar"></div>${content}</div></div></div>${mnavHTML()}`};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-layer],[data-px],#menuBtn3');if(!t)return;
+ if(t.id==='menuBtn3'){document.body.classList.toggle('navopen');return}
+ if(t.dataset.px){const b=document.querySelector('.side #'+CSS.escape(t.dataset.px));if(b)b.click();return}
+ const k=t.dataset.layer,g=fxLayers();fxLayer=k;const first=(g[k]||[])[0];if(first&&!first[0].startsWith('@')&&!g[k].some(x=>x[0]===view)){const n=document.querySelector(`.side [data-view="${first[0]}"]`);if(n){n.click();return}}render()},true);
+document.addEventListener('click',e=>{const v=e.target.closest('.side [data-view],.mnav [data-view]');if(v)fxLayer=''});
+Object.assign(AR,{'Menu':'القائمة'});
 
 // ---------- start
 {const d=new Date();S.cur=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}

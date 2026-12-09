@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hospital operations platform</title>
+<meta name="description" content="Duty rosters, ER board, bed map, operating theatre, staff records and stock for hospital networks.">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#F8FAFC;--card:#fff;--ink:#0F172A;--mut:#64748B;--line:#E2E8F0;--soft:#F1F5F9;--pri:#0284C7;--prih:#0369A1;--prisoft:#E0F2FE;
+--crit:#DC2626;--critb:#FEF2F2;--urg:#D97706;--urgb:#FFFBEB;--ok:#059669;--okb:#ECFDF5;--vio:#7C3AED;--viob:#F5F3FF;--sh:0 1px 2px rgba(15,23,42,.05),0 8px 30px rgba(15,23,42,.06)}
+html.dark{--bg:#0B1120;--card:#111827;--ink:#E5E7EB;--mut:#94A3B8;--line:#1F2937;--soft:#1E293B;--prisoft:#0C4A6E55;--critb:#DC262622;--urgb:#D9770622;--okb:#05966922;--viob:#7C3AED22}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,'IBM Plex Sans Arabic',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+html[dir=rtl] body{font-family:'IBM Plex Sans Arabic',Inter,system-ui,sans-serif}
+a{color:inherit}.num{font-variant-numeric:tabular-nums}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+button{font:inherit;cursor:pointer}
+.btn{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 20px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:500;text-decoration:none;font-size:15px}
+.btn{white-space:nowrap}.links a,.links button,.brand span{white-space:nowrap}.card svg{width:100%;height:40px;display:block;margin-top:10px}
+.btn:hover{background:var(--soft)}.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}.btn.pri:hover{background:var(--prih)}
+.btn.dark{background:var(--ink);color:var(--card);border-color:var(--ink)}
+:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+/* nav */
+.nav{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.nav .wrap{display:flex;align-items:center;gap:18px;height:68px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;text-decoration:none;letter-spacing:-.01em}.brand img{width:34px;height:34px;border-radius:10px}
+.links{display:flex;gap:4px;margin-inline-start:12px}.links a,.links button{padding:8px 12px;border-radius:999px;text-decoration:none;color:var(--mut);font-size:14px;font-weight:500;background:none;border:0}.links a:hover,.links button:hover{color:var(--ink);background:var(--soft)}
+.dd{position:relative}.ddm{position:absolute;top:44px;inset-inline-start:0;width:520px;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--sh);padding:10px;display:none;grid-template-columns:1fr 1fr;gap:4px}
+.dd.open .ddm{display:grid}.ddm a{display:flex;gap:10px;align-items:flex-start;padding:10px;border-radius:12px;color:var(--ink)!important}.ddm a:hover{background:var(--soft)}.ddm small{display:block;color:var(--mut);font-size:12px}
+.grow{flex:1}
+.lang{display:flex;background:var(--soft);border-radius:999px;padding:3px}.lang button{border:0;background:none;border-radius:999px;padding:5px 10px;font-size:13px;color:var(--mut)}.lang button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px #0002}
+.ibtn{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);display:inline-flex;align-items:center;justify-content:center;color:var(--ink)}
+.burger{display:none}.m-only{display:none!important}@media(max-width:980px){.links.open .m-only{display:flex!important;width:max-content}}
+@media(max-width:1180px){.nav .hide-l{display:none}}
+@media(max-width:560px){.brand span{display:none}.nav .wrap{gap:8px}.nav .btn.pri{padding:0 14px;height:40px;font-size:14px}}
+@media(max-width:980px){.links,.nav .hide-m{display:none}.burger{display:inline-flex}.links.open{display:flex;flex-direction:column;position:absolute;top:68px;left:0;right:0;background:var(--card);border-bottom:1px solid var(--line);padding:10px 20px;margin:0}.ddm{position:static;width:auto;grid-template-columns:1fr}}
+/* hero */
+.hero{padding:64px 0 40px;background:radial-gradient(900px 400px at 85% -10%,color-mix(in srgb,var(--pri) 18%,transparent),transparent),radial-gradient(700px 300px at 0% 10%,color-mix(in srgb,var(--ok) 10%,transparent),transparent)}
+.eyebrow{display:inline-flex;gap:8px;align-items:center;font-size:13px;font-weight:600;color:var(--pri);background:var(--prisoft);padding:6px 12px;border-radius:999px}
+h1{font-size:clamp(34px,5.2vw,60px);line-height:1.05;letter-spacing:-.035em;margin:18px 0 16px;max-width:820px}
+.lead{font-size:19px;color:var(--mut);max-width:680px;margin:0 0 28px}
+.cta{display:flex;gap:10px;flex-wrap:wrap}
+/* preview frame */
+.frame{margin-top:46px;background:var(--card);border:1px solid var(--line);border-radius:26px;box-shadow:var(--sh);overflow:hidden}
+.ftabs{display:flex;gap:4px;padding:10px;border-bottom:1px solid var(--line);background:var(--soft);overflow-x:auto}
+.ftabs button{border:0;background:none;border-radius:999px;padding:8px 14px;font-size:14px;font-weight:500;color:var(--mut);white-space:nowrap;display:inline-flex;gap:8px;align-items:center}
+.ftabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0002}
+.fbody{padding:22px;min-height:420px}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px}
+.tag::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+.t-live{background:var(--okb);color:var(--ok)}.t-concept{background:var(--viob);color:var(--vio)}
+.t-crit{background:var(--critb);color:var(--crit)}.t-urg{background:var(--urgb);color:var(--urg)}.t-ok{background:var(--okb);color:var(--ok)}.t-vio{background:var(--viob);color:var(--vio)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.kpi{border:1px solid var(--line);border-radius:18px;padding:14px 16px}.kpi small{color:var(--mut);font-size:13px}.kpi b{display:block;font-size:26px;letter-spacing:-.02em;margin:2px 0}.kpi svg{width:100%;height:32px}
+.row{display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
+th{background:var(--soft);color:var(--mut);font-weight:500;font-size:12px;text-align:start;padding:10px 12px}th:first-child{border-radius:12px 0 0 12px}th:last-child{border-radius:0 12px 12px 0}
+html[dir=rtl] th:first-child{border-radius:0 12px 12px 0}html[dir=rtl] th:last-child{border-radius:12px 0 0 12px}
+td{padding:12px;border-bottom:1px solid var(--line)}
+.g2{display:grid;grid-template-columns:1.5fr 1fr;gap:16px;margin-top:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px}
+.card h4{margin:0 0 10px;font-size:15px}
+.heat{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}.heat i{aspect-ratio:1.6;border-radius:6px;display:block}
+.alert{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;margin-bottom:8px;font-size:13px}
+/* er */
+.er{display:grid;gap:8px}.err{display:grid;grid-template-columns:70px 90px 1fr 130px 110px 110px;gap:10px;align-items:center;border:1px solid var(--line);border-inline-start:5px solid;border-radius:14px;padding:10px 12px;font-size:14px}
+.esi{width:28px;height:28px;border-radius:8px;color:#fff;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+@media(max-width:860px){.err{grid-template-columns:40px 1fr 90px}.err .h-m{display:none}.kpis{grid-template-columns:1fr 1fr}.g2{grid-template-columns:1fr}}
+/* beds */
+.chips{display:flex;gap:4px;background:var(--soft);border-radius:999px;padding:4px;width:max-content;max-width:100%;overflow-x:auto;margin-bottom:14px}
+.chips button{border:0;background:none;border-radius:999px;padding:6px 12px;font-size:13px;color:var(--mut);white-space:nowrap}.chips button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px #0002}
+.beds{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.bed{border:1.5px solid;border-radius:16px;padding:12px;font-size:13px;background:var(--card);text-align:start;color:var(--ink)}.bed b{font-size:15px;display:block}
+/* emr */
+.p360{position:sticky;top:0;display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin-bottom:14px}
+.av{width:44px;height:44px;border-radius:50%;background:var(--prisoft);color:var(--pri);display:flex;align-items:center;justify-content:center;font-weight:700}
+.allergy{background:var(--crit);color:#fff;font-weight:700;font-size:12px;padding:5px 10px;border-radius:999px}
+.split{display:grid;grid-template-columns:1fr 1.3fr;gap:14px}@media(max-width:860px){.split{grid-template-columns:1fr}}
+.tl{border-inline-start:2px solid var(--line);padding-inline-start:14px;display:grid;gap:12px;font-size:13px}.tl b{display:block;font-size:14px}
+.soap textarea,.soap input,.field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:14px;background:var(--card);color:var(--ink)}
+.soap label,.field label{display:block;font-size:12px;color:var(--mut);margin:8px 0 4px;font-weight:500}
+.dx{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.dx span{background:var(--prisoft);color:var(--pri);font-size:12px;padding:4px 10px;border-radius:999px;font-weight:500}
+.modal{position:fixed;inset:0;background:#0f172a80;display:none;align-items:center;justify-content:center;z-index:80;padding:20px}.modal.on{display:flex}
+.mbox{background:var(--card);border-radius:22px;max-width:460px;width:100%;padding:22px;border-top:6px solid var(--crit)}
+.concept-note{font-size:12px;color:var(--vio);background:var(--viob);border-radius:12px;padding:8px 12px;margin-bottom:12px}
+/* sections */
+section.s{padding:84px 0}.s h2{font-size:clamp(28px,3.6vw,42px);letter-spacing:-.03em;line-height:1.1;margin:0 0 12px}.s .sub{color:var(--mut);font-size:17px;max-width:640px;margin:0 0 34px}
+.bento{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.mod{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px;display:flex;flex-direction:column;gap:8px;min-height:180px;transition:transform .15s,box-shadow .15s}
+.mod:hover{transform:translateY(-2px);box-shadow:var(--sh)}.mod.big{grid-column:span 2}
+.mod .ic{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--prisoft);color:var(--pri)}
+.mod h3{margin:6px 0 0;font-size:17px}.mod p{margin:0;color:var(--mut);font-size:14px}
+.mod.concept .ic{background:var(--viob);color:var(--vio)}
+@media(max-width:980px){.bento{grid-template-columns:1fr 1fr}}@media(max-width:560px){.bento{grid-template-columns:1fr}.mod.big{grid-column:auto}}
+.tree{display:grid;gap:18px;justify-items:center}
+.lvl{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+.node{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 18px;text-align:center;min-width:170px}.node small{display:block;color:var(--mut);font-size:12px}
+.node.top{background:var(--ink);color:var(--card);border-color:var(--ink)}.node.top small{color:#94A3B8}
+.node.grp{border:2px solid var(--pri)}
+.arrow{color:var(--mut);font-size:20px;line-height:1}
+.sec{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}@media(max-width:860px){.sec{grid-template-columns:1fr}}
+.road{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
+.price{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}@media(max-width:860px){.price{grid-template-columns:1fr}}
+.plan{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:12px}.plan.hl{border:2px solid var(--pri);box-shadow:var(--sh)}
+.plan ul{padding:0;margin:0;list-style:none;display:grid;gap:8px;font-size:14px}.plan li::before{content:'✓';color:var(--ok);font-weight:700;margin-inline-end:8px}
+.plan .p{font-size:30px;font-weight:700;letter-spacing:-.02em}
+.wiz{display:grid;grid-template-columns:220px 1fr;gap:18px;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:20px;margin-top:28px}
+@media(max-width:860px){.wiz{grid-template-columns:1fr}}
+.steps{display:grid;gap:6px;align-content:start}.steps button{text-align:start;border:0;background:none;padding:10px 12px;border-radius:12px;color:var(--mut);display:flex;gap:10px;align-items:center}.steps button.on{background:var(--prisoft);color:var(--pri);font-weight:600}
+.steps i{width:24px;height:24px;border-radius:50%;border:1.5px solid currentColor;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:12px}
+.tg{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px;gap:10px}
+.sw{appearance:none;width:42px;height:24px;border-radius:999px;background:var(--line);position:relative;cursor:pointer;flex:none;transition:background .15s}.sw::after{content:'';position:absolute;top:3px;inset-inline-start:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:inset-inline-start .15s}.sw:checked{background:var(--pri)}.sw:checked::after{inset-inline-start:21px}.sw:disabled{opacity:.45;cursor:not-allowed}
+.demo{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}@media(max-width:860px){.demo{grid-template-columns:1fr}}
+.form{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:22px}
+.err-msg{color:var(--crit);font-size:13px;min-height:18px}
+footer{border-top:1px solid var(--line);padding:30px 0;color:var(--mut);font-size:13px}
+</style>
+</head>
+<body>
+<!-- ============ EDIT THESE ============ -->
+<script>
+const CONFIG={
+  name:'Hospital Operations Cloud',      // product name shown on the page
+  nameAr:'منصة تشغيل المستشفيات',
+  email:'sales@example.com',             // where "Book a demo" emails go
+  whatsapp:'9665XXXXXXXX',               // WhatsApp number with country code, no +
+  appUrl:'./'                            // the live roster app
+};
+</script>
+
+<header class="nav"><div class="wrap">
+ <a class="brand" href="#top"><img src="icon-192.png" alt=""><span data-name></span></a>
+ <nav class="links" id="links">
+  <div class="dd" id="dd"><button type="button" id="ddBtn" aria-expanded="false" data-t="Modules">Modules ▾</button>
+   <div class="ddm" role="menu">
+    <a href="#modules"><span>🗓</span><span><b data-t="Duty roster">Duty roster</b><small data-t="Shifts, swaps, leave, part-time">Shifts, swaps, leave, part-time</small></span></a>
+    <a href="#modules"><span>🚑</span><span><b data-t="ER board">ER board</b><small data-t="5-level triage, live waits">5-level triage, live waits</small></span></a>
+    <a href="#modules"><span>🛏</span><span><b data-t="Bed map">Bed map</b><small data-t="Wards, housekeeping, transfers">Wards, housekeeping, transfers</small></span></a>
+    <a href="#modules"><span>🔪</span><span><b data-t="Operating theatre">Operating theatre</b><small data-t="Room planner, safety checklist">Room planner, safety checklist</small></span></a>
+    <a href="#modules"><span>📦</span><span><b data-t="Inventory & expiry">Inventory &amp; expiry</b><small data-t="Batches, first-expiry-first-out">Batches, first-expiry-first-out</small></span></a>
+    <a href="#modules"><span>🧪</span><span><b data-t="EMR, lab, pharmacy, billing">EMR, lab, pharmacy, billing</b><small data-t="Concept, on the roadmap">Concept, on the roadmap</small></span></a>
+   </div></div>
+  <a href="#network" data-t="Multi-hospital">Multi-hospital</a><a href="#security" data-t="Security">Security</a><a href="#pricing" data-t="Pricing">Pricing</a>
+  <div class="lang m-only" role="group" aria-label="Language"><button type="button" data-lang="en" class="on">EN</button><button type="button" data-lang="ar">العربية</button></div><a href="#demo" class="m-only" data-t="Book a demo">Book a demo</a>
+ </nav>
+ <span class="grow"></span>
+ <div class="lang hide-m" role="group" aria-label="Language"><button type="button" data-lang="en" class="on">EN</button><button type="button" data-lang="ar">العربية</button></div>
+ <button class="ibtn" id="theme" aria-label="Dark mode">☾</button>
+ <a class="btn hide-m hide-l" href="#demo" data-t="Book a demo">Book a demo</a>
+ <a class="btn pri" id="appLink" href="./" data-t="Open the app">Open the app</a>
+ <button class="ibtn burger" id="burger" aria-label="Menu">☰</button>
+</div></header>
+
+<main id="top">
+<section class="hero"><div class="wrap">
+ <span class="eyebrow">● <span data-t="Built in Saudi Arabia for hospital networks">Built in Saudi Arabia for hospital networks</span></span>
+ <h1 data-t="One calm workspace to run every hospital in your group.">One calm workspace to run every hospital in your group.</h1>
+ <p class="lead" data-t="Duty rosters, ER board, beds, theatres, staff licences and stock in one place, for every branch, with the right access for every role.">Duty rosters, ER board, beds, theatres, staff licences and stock in one place, for every branch, with the right access for every role.</p>
+ <div class="cta"><a class="btn pri" href="#demo" data-t="Book a hospital demo">Book a hospital demo</a><a class="btn" href="#preview" data-t="Try the interactive preview">Try the interactive preview</a></div>
+
+ <div class="frame" id="preview">
+  <div class="ftabs" role="tablist">
+   <button class="on" data-tab="cmd" role="tab" data-t="Command center">Command center</button>
+   <button data-tab="er" role="tab" data-t="ER board">ER board</button>
+   <button data-tab="beds" role="tab" data-t="Bed map">Bed map</button>
+   <button data-tab="emr" role="tab"><span data-t="Doctor workspace">Doctor workspace</span> <span class="tag t-concept" data-t="Concept">Concept</span></button>
+  </div>
+  <div class="fbody" id="fbody"></div>
+ </div>
+ <p style="font-size:12px;color:var(--mut);margin-top:10px" data-t="Preview uses made-up sample data.">Preview uses made-up sample data.</p>
+</div></section>
+
+<section class="s" id="modules"><div class="wrap">
+ <h2 data-t="Twelve modules, one system">Twelve modules, one system</h2>
+ <p class="sub" data-t="Green modules work today. Violet modules are concepts on our roadmap, shown so you can plan with us.">Green modules work today. Violet modules are concepts on our roadmap, shown so you can plan with us.</p>
+ <div class="bento" id="bento"></div>
+</div></section>
+
+<section class="s" id="network" style="background:var(--card);border-block:1px solid var(--line)"><div class="wrap">
+ <h2 data-t="Built for hospital groups">Built for hospital groups</h2>
+ <p class="sub" data-t="Each hospital keeps its own data, colours and admins. Group leaders see every branch; staff can work across the branches you allow.">Each hospital keeps its own data, colours and admins. Group leaders see every branch; staff can work across the branches you allow.</p>
+ <div class="tree">
+  <div class="node top"><b data-t="Platform">Platform</b><small data-t="Super admin, all groups">Super admin, all groups</small></div><div class="arrow">↓</div>
+  <div class="node grp"><b data-t="Hospital group">Hospital group</b><small>Al-Noor Healthcare Group</small></div><div class="arrow">↓</div>
+  <div class="lvl"><div class="node"><b>Riyadh Flagship</b><small data-t="Hospital">Hospital</small></div><div class="node"><b>Jeddah Specialty</b><small data-t="Hospital">Hospital</small></div><div class="node"><b>Dammam Clinic</b><small data-t="Clinic">Clinic</small></div></div><div class="arrow">↓</div>
+  <div class="lvl"><div class="node"><b data-t="Emergency">Emergency</b><small data-t="Department">Department</small></div><div class="node"><b>ICU · Ward 3A</b><small data-t="Wards and beds">Wards and beds</small></div><div class="node"><b>OR 1 · OR 2</b><small data-t="Theatres">Theatres</small></div></div>
+ </div>
+</div></section>
+
+<section class="s" id="security"><div class="wrap">
+ <h2 data-t="Security that fits a hospital">Security that fits a hospital</h2>
+ <p class="sub" data-t="What the system does today, and what we are working towards.">What the system does today, and what we are working towards.</p>
+ <div class="sec">
+  <div class="card"><h4 data-t="Role-based access">Role-based access</h4><p style="color:var(--mut);font-size:14px;margin:0" data-t="Roles from super admin to nurse and store officer. Each hospital switches features on or off per role.">Roles from super admin to nurse and store officer. Each hospital switches features on or off per role.</p></div>
+  <div class="card"><h4 data-t="Activity log nobody can edit">Activity log nobody can edit</h4><p style="color:var(--mut);font-size:14px;margin:0" data-t="Every roster change, approval, ER, bed, theatre and stock action is recorded. Entries can't be changed or deleted.">Every roster change, approval, ER, bed, theatre and stock action is recorded. Entries can't be changed or deleted.</p></div>
+  <div class="card"><h4 data-t="Minimum patient data">Minimum patient data</h4><p style="color:var(--mut);font-size:14px;margin:0" data-t="Operational boards store initials or file numbers only. The database refuses names, IDs and phone numbers.">Operational boards store initials or file numbers only. The database refuses names, IDs and phone numbers.</p></div>
+ </div>
+ <div class="road"><span class="tag t-ok" data-t="Live: per-hospital data separation">Live: per-hospital data separation</span><span class="tag t-ok" data-t="Live: encrypted connections (HTTPS)">Live: encrypted connections (HTTPS)</span><span class="tag t-vio" data-t="Roadmap: hosting in a Saudi data centre">Roadmap: hosting in a Saudi data centre</span><span class="tag t-vio" data-t="Roadmap: HL7 FHIR R4 interfaces">Roadmap: HL7 FHIR R4 interfaces</span><span class="tag t-vio" data-t="Roadmap: NPHIES claims">Roadmap: NPHIES claims</span></div>
+</div></section>
+
+<section class="s" id="pricing" style="background:var(--card);border-block:1px solid var(--line)"><div class="wrap">
+ <h2 data-t="Plans for every size">Plans for every size</h2>
+ <p class="sub" data-t="Pricing depends on beds, branches and modules. Tell us about your hospital and we'll send a quote.">Pricing depends on beds, branches and modules. Tell us about your hospital and we'll send a quote.</p>
+ <div class="price">
+  <div class="plan"><b data-t="Clinic">Clinic</b><div class="p" data-t="Talk to us">Talk to us</div><ul><li data-t="1 site">1 site</li><li data-t="Duty roster and leave">Duty roster and leave</li><li data-t="Patient booking and queue screen">Patient booking and queue screen</li></ul><a class="btn" href="#demo" data-t="Get a quote">Get a quote</a></div>
+  <div class="plan hl"><span class="tag t-live" style="width:max-content" data-t="Most chosen">Most chosen</span><b data-t="General hospital">General hospital</b><div class="p" data-t="Talk to us">Talk to us</div><ul><li data-t="Everything in Clinic">Everything in Clinic</li><li data-t="ER board, beds, operating theatre">ER board, beds, operating theatre</li><li data-t="Staff records, inventory, purchasing">Staff records, inventory, purchasing</li></ul><a class="btn pri" href="#demo" data-t="Get a quote">Get a quote</a></div>
+  <div class="plan"><b data-t="Multi-hospital network">Multi-hospital network</b><div class="p" data-t="Talk to us">Talk to us</div><ul><li data-t="Everything in General hospital">Everything in General hospital</li><li data-t="Unlimited branches and branch switcher">Unlimited branches and branch switcher</li><li data-t="Group dashboard and early roadmap access">Group dashboard and early roadmap access</li></ul><a class="btn" href="#demo" data-t="Get a quote">Get a quote</a></div>
+ </div>
+
+ <div class="wiz" id="wiz">
+  <div class="steps"><button class="on" data-step="0"><i>1</i><span data-t="Branding">Branding</span></button><button data-step="1"><i>2</i><span data-t="Branches">Branches</span></button><button data-step="2"><i>3</i><span data-t="Modules">Modules</span></button></div>
+  <div id="wizBody"></div>
+ </div>
+</div></section>
+
+<section class="s" id="demo"><div class="wrap demo">
+ <div><h2 data-t="See it with your own hospital">See it with your own hospital</h2><p class="sub" data-t="We'll set up a demo with your departments, shift codes and roles in under a week.">We'll set up a demo with your departments, shift codes and roles in under a week.</p></div>
+ <form class="form" id="demoF" novalidate>
+  <div class="field"><label for="dN" data-t="Your name">Your name</label><input id="dN" autocomplete="name" required></div>
+  <div class="field"><label for="dH" data-t="Hospital or group">Hospital or group</label><input id="dH" required></div>
+  <div class="field"><label for="dP" data-t="Mobile">Mobile</label><input id="dP" inputmode="tel" placeholder="05XXXXXXXX"></div>
+  <div class="field"><label for="dE" data-t="Work email">Work email</label><input id="dE" type="email" autocomplete="email"></div>
+  <div class="field"><label for="dB" data-t="Number of beds">Number of beds</label><select id="dB"><option>&lt; 50</option><option>50–200</option><option>200–500</option><option>500+</option></select></div>
+  <p class="err-msg" id="dErr" role="alert"></p>
+  <div class="row"><button class="btn pri" type="submit" data-t="Send by email">Send by email</button><button class="btn" type="button" id="dWa" data-t="Send on WhatsApp">Send on WhatsApp</button></div>
+ </form>
+</div></section>
+</main>
+<footer><div class="wrap row" style="justify-content:space-between"><span>© <span id="yr"></span> <span data-name></span></span><span data-t="Concept modules are not yet available and are shown for planning only.">Concept modules are not yet available and are shown for planning only.</span></div></footer>
+
+<div class="modal" id="cds" role="dialog" aria-modal="true" aria-labelledby="cdsT"><div class="mbox">
+ <span class="tag t-crit" data-t="Allergy alert">Allergy alert</span>
+ <h3 id="cdsT" style="margin:10px 0 6px" data-t="Amoxicillin conflicts with a penicillin allergy">Amoxicillin conflicts with a penicillin allergy</h3>
+ <p style="color:var(--mut);font-size:14px" data-t="Recorded reaction: hives (2023). To continue you must give a reason; it will be saved in the audit log.">Recorded reaction: hives (2023). To continue you must give a reason; it will be saved in the audit log.</p>
+ <div class="field"><label for="ovr" data-t="Override reason">Override reason</label><textarea id="ovr" rows="2"></textarea></div><p class="err-msg" id="ovrErr"></p>
+ <div class="row" style="justify-content:flex-end"><button class="btn" id="cdsAlt" data-t="Choose another drug">Choose another drug</button><button class="btn" style="color:var(--crit)" id="cdsOk" data-t="Override and prescribe">Override and prescribe</button></div>
+</div></div>
+
+<script>
+// ---------- language
+const AR={'Modules':'الوحدات','Duty roster':'جدول المناوبات','Shifts, swaps, leave, part-time':'المناوبات والتبديل والإجازات والدوام الجزئي','ER board':'لوحة الطوارئ','5-level triage, live waits':'فرز من 5 مستويات وانتظار مباشر','Bed map':'خريطة الأسرّة','Wards, housekeeping, transfers':'الأجنحة والتنظيف والنقل','Operating theatre':'غرفة العمليات','Room planner, safety checklist':'جدولة الغرف وقائمة السلامة','Inventory & expiry':'المخزون والصلاحية','Batches, first-expiry-first-out':'التشغيلات والأقرب انتهاءً أولاً','EMR, lab, pharmacy, billing':'الملف الطبي والمختبر والصيدلية والفوترة','Concept, on the roadmap':'تصور ضمن خطة التطوير','Multi-hospital':'متعدد المستشفيات','Security':'الأمان','Pricing':'الأسعار','Book a demo':'احجز عرضاً','Open the app':'افتح التطبيق','Built in Saudi Arabia for hospital networks':'صُنع في السعودية لشبكات المستشفيات','One calm workspace to run every hospital in your group.':'مساحة عمل هادئة واحدة لإدارة كل مستشفيات مجموعتك.','Duty rosters, ER board, beds, theatres, staff licences and stock in one place, for every branch, with the right access for every role.':'جداول المناوبات ولوحة الطوارئ والأسرّة والعمليات ورخص الموظفين والمخزون في مكان واحد، لكل فرع، وبالصلاحية المناسبة لكل دور.','Book a hospital demo':'احجز عرضاً لمستشفاك','Try the interactive preview':'جرّب المعاينة التفاعلية','Command center':'مركز القيادة','Doctor workspace':'مساحة الطبيب','Concept':'تصور','Preview uses made-up sample data.':'المعاينة تستخدم بيانات تجريبية مختلقة.','Twelve modules, one system':'اثنتا عشرة وحدة في نظام واحد','Green modules work today. Violet modules are concepts on our roadmap, shown so you can plan with us.':'الوحدات الخضراء تعمل اليوم. البنفسجية تصورات ضمن خطة التطوير لتخطط معنا.','Built for hospital groups':'مصمم لمجموعات المستشفيات','Each hospital keeps its own data, colours and admins. Group leaders see every branch; staff can work across the branches you allow.':'لكل مستشفى بياناته وألوانه ومسؤولوه. قادة المجموعة يرون كل الفروع، والموظفون يعملون في الفروع التي تسمح بها.','Platform':'المنصة','Super admin, all groups':'المشرف العام لكل المجموعات','Hospital group':'مجموعة المستشفيات','Hospital':'مستشفى','Clinic':'عيادة','Emergency':'الطوارئ','Department':'قسم','Wards and beds':'أجنحة وأسرّة','Theatres':'غرف العمليات','Security that fits a hospital':'أمان يناسب المستشفى','What the system does today, and what we are working towards.':'ما يفعله النظام اليوم وما نعمل للوصول إليه.','Role-based access':'صلاحيات حسب الدور','Activity log nobody can edit':'سجل نشاط لا يمكن تعديله','Minimum patient data':'أقل قدر من بيانات المرضى','Plans for every size':'باقات لكل حجم','Talk to us':'تواصل معنا','Get a quote':'اطلب عرض سعر','General hospital':'مستشفى عام','Multi-hospital network':'شبكة مستشفيات','Most chosen':'الأكثر اختياراً','Branding':'الهوية','Branches':'الفروع','See it with your own hospital':'شاهده ببيانات مستشفاك','Your name':'اسمك','Hospital or group':'المستشفى أو المجموعة','Mobile':'الجوال','Work email':'البريد الوظيفي','Number of beds':'عدد الأسرّة','Send by email':'أرسل بالبريد','Send on WhatsApp':'أرسل عبر واتساب','Allergy alert':'تنبيه حساسية','Override reason':'سبب التجاوز','Choose another drug':'اختر دواءً آخر','Override and prescribe':'تجاوز ووصف','Live':'متاح','Bed occupancy':'إشغال الأسرّة','ER wait (median)':'انتظار الطوارئ (الوسيط)','Shifts covered':'المناوبات المغطاة','Licences expiring':'رخص قاربت على الانتهاء','Branch comparison':'مقارنة الفروع','Branch':'الفرع','Occupancy':'الإشغال','ER wait':'انتظار الطوارئ','Staff on duty':'المناوبون','Department load':'ضغط الأقسام','Stock alerts':'تنبيهات المخزون','All wards':'كل الأجنحة','Available':'متاح','Occupied':'مشغول','Cleaning':'تنظيف','Maintenance':'صيانة','Waiting':'انتظار','In treatment':'قيد العلاج','Fast-track unidentified trauma':'تسجيل سريع لمصاب مجهول','Timeline':'السجل الزمني','Note':'الملاحظة','Prescribe':'وصف','Diagnosis':'التشخيص','Staff records':'سجلات الموظفين','Booking & queue':'الحجز والانتظار','Branches & roles':'الفروع والأدوار','Patient index & EMR':'فهرس المرضى والملف الطبي','Lab & radiology':'المختبر والأشعة','Pharmacy dispensing':'صرف الأدوية','Billing & insurance':'الفوترة والتأمين','Plans for every size':'باقات لكل حجم'};
+let lang='en';
+function tr(){document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';document.querySelectorAll('[data-t]').forEach(e=>{const k=e.dataset.t;e.textContent=lang==='ar'&&AR[k]?AR[k]:k});document.querySelectorAll('[data-name]').forEach(e=>e.textContent=lang==='ar'?CONFIG.nameAr:CONFIG.name);document.querySelectorAll('[data-lang]').forEach(b=>b.classList.toggle('on',b.dataset.lang===lang));document.title=(lang==='ar'?CONFIG.nameAr:CONFIG.name);renderTab();renderBento();renderWiz()}
+const t=k=>lang==='ar'&&AR[k]?AR[k]:k;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.addEventListener('click',e=>{const b=e.target.closest('[data-lang]');if(b){lang=b.dataset.lang;try{localStorage.setItem('pl_lang',lang)}catch(x){}tr()}});
+// theme
+const th=$=>document.documentElement.classList.toggle('dark',$);
+try{th(localStorage.getItem('pl_dark')==='1')}catch(e){}
+document.getElementById('theme').onclick=()=>{const d=!document.documentElement.classList.contains('dark');th(d);try{localStorage.setItem('pl_dark',d?'1':'0')}catch(e){}};
+document.getElementById('burger').onclick=()=>document.getElementById('links').classList.toggle('open');
+const dd=document.getElementById('dd');document.getElementById('ddBtn').onclick=e=>{e.stopPropagation();dd.classList.toggle('open');e.currentTarget.setAttribute('aria-expanded',dd.classList.contains('open'))};
+document.addEventListener('click',e=>{if(!e.target.closest('#dd'))dd.classList.remove('open')});
+document.getElementById('appLink').href=CONFIG.appUrl;document.getElementById('yr').textContent=new Date().getFullYear();
+
+// ---------- preview tabs
+let tab='cmd',ward='all',erStart=Date.now();
+const spark=(pts,c)=>{const mx=Math.max(...pts),mn=Math.min(...pts),w=120,h=30;const p=pts.map((v,i)=>`${(i/(pts.length-1)*w).toFixed(1)},${(h-(v-mn)/(mx-mn||1)*(h-4)-2).toFixed(1)}`).join(' ');return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${p}" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`};
+const ESI=[['#DC2626','Resuscitation'],['#EA580C','Emergent'],['#D97706','Urgent'],['#059669','Less urgent'],['#2563EB','Non-urgent']];
+const ERP=[{i:'MK',a:'61 M',c:'Chest pain, sweating',e:1,s:'In treatment',m:4,b:'R1'},{i:'102938',a:'34 F',c:'Road traffic accident',e:2,s:'In treatment',m:11,b:'R2'},{i:'SA',a:'7 F',c:'High fever, 39.6°C',e:3,s:'Waiting',m:38,b:'—'},{i:'HN',a:'45 M',c:'Renal colic',e:3,s:'Waiting',m:22,b:'A4'},{i:'RF',a:'28 F',c:'Wrist injury',e:4,s:'Waiting',m:51,b:'—'},{i:'OT',a:'19 M',c:'Sore throat',e:5,s:'Waiting',m:73,b:'—'}];
+const TARGET=[0,10,30,60,120];
+const BEDS=(()=>{const W=[['ICU',6,'ICU'],['NICU',4,'NICU'],['Surgical',8,'General'],['Private VIP',4,'Private']];const st=['occ','occ','free','clean','occ','maint','occ','free','res','occ'];const ini=['AK','MS','HQ','LY','ZB','NF','RA','TM'];let o=[],n=0;W.forEach(([w,c,cl])=>{for(let i=1;i<=c;i++){const s=st[(n*7+i)%st.length];o.push({w,name:(w==='Private VIP'?'VIP':w==='Surgical'?'S':w)+i,cl,s,ini:s==='occ'||s==='res'?ini[n%ini.length]:'',los:s==='occ'?1+(n*3)%9:0,dr:['Dr Faisal','Dr Huda','Dr Saad','Dr Lina'][n%4]});n++}});return o})();
+const BST={free:['Available','var(--ok)'],occ:['Occupied','var(--crit)'],clean:['Cleaning','var(--vio)'],maint:['Maintenance','var(--mut)'],res:['Reserved','var(--pri)']};
+function renderTab(){const f=document.getElementById('fbody');document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('on',b.dataset.tab===tab);b.setAttribute('aria-selected',b.dataset.tab===tab)});
+ if(tab==='cmd'){f.innerHTML=`<div class="kpis">${[['Bed occupancy','82%','+3%',[70,74,73,78,80,79,82],'var(--pri)'],['ER wait (median)','24 min','−6 min',[38,35,31,33,29,27,24],'var(--ok)'],['Shifts covered','98.6%','+0.4%',[96,97,97,98,98,99,98.6],'var(--pri)'],['Licences expiring','7','in 60 days',[3,4,4,5,6,6,7],'var(--urg)']].map(([l,v,d,p,c])=>`<div class="kpi"><small>${t(l)}</small><b class="num">${v}</b><span class="tag ${c==='var(--urg)'?'t-urg':'t-ok'}">${d}</span>${spark(p,c)}</div>`).join('')}</div>
+  <div class="g2"><div class="card"><h4>${t('Branch comparison')}</h4><table><thead><tr><th>${t('Branch')}</th><th>${t('Occupancy')}</th><th>${t('ER wait')}</th><th>${t('Staff on duty')}</th></tr></thead><tbody class="num">${[['Riyadh Flagship','88%','27 min','142'],['Jeddah Specialty','79%','19 min','96'],['Dammam Clinic','64%','12 min','31']].map(r=>`<tr>${r.map((c,i)=>`<td>${i?c:'<b>'+c+'</b>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+  <div class="card"><h4>${t('Department load')}</h4><div class="heat" aria-label="Department load heatmap">${Array.from({length:24},(_,i)=>{const v=[.2,.4,.7,.9,.5,.3][i%6]*(.6+(i*7%5)/10);return `<i title="${Math.round(v*100)}%" style="background:color-mix(in srgb,var(--pri) ${Math.round(v*90)}%,var(--soft))"></i>`}).join('')}</div>
+  <h4 style="margin-top:14px">${t('Stock alerts')}</h4><div class="alert" style="background:var(--urgb);color:var(--urg)">⚠ Ceftriaxone 1g · batch C-221 · 18 days</div><div class="alert" style="background:var(--critb);color:var(--crit)">⛔ Adrenaline 1mg · batch A-09 · expired</div></div></div>`}
+ if(tab==='er'){const R=ERP.slice().sort((a,b)=>a.e-b.e);const el=Math.floor((Date.now()-erStart)/1000);
+  f.innerHTML=`<div class="row" style="justify-content:space-between;margin-bottom:12px"><div class="row">${ESI.map((x,i)=>`<span class="tag" style="background:color-mix(in srgb,${x[0]} 12%,transparent);color:${x[0]}">${i+1} · ${ERP.filter(p=>p.e===i+1).length}</span>`).join('')}</div><button class="btn dark" id="fast">⚡ ${t('Fast-track unidentified trauma')}</button></div>
+  <div class="er">${R.map(p=>{const m=p.m+Math.floor(el/6),over=p.s==='Waiting'&&m>TARGET[p.e-1];return `<div class="err" style="border-inline-start-color:${ESI[p.e-1][0]}"><span class="esi" style="background:${ESI[p.e-1][0]}">${p.e}</span><b>${esc(p.i)}</b><span>${esc(p.c)} <small style="color:var(--mut)">· ${p.a}</small></span><span class="h-m"><span class="tag ${p.s==='Waiting'?'t-urg':'t-ok'}">${t(p.s)}</span></span><span class="h-m" style="color:var(--mut)">Bay ${p.b}</span><b class="num" style="color:${over?'var(--crit)':'var(--ink)'}">⏱ ${m} min</b></div>`}).join('')}</div>`;
+  document.getElementById('fast').onclick=()=>{ERP.unshift({i:'UNK-'+String(Math.floor(Math.random()*900+100)),a:'? M',c:'Unidentified trauma',e:1,s:'In treatment',m:0,b:'R3'});renderTab()}}
+ if(tab==='beds'){const W=['all',...new Set(BEDS.map(b=>b.w))],B=BEDS.filter(b=>ward==='all'||b.w===ward);const occ=B.filter(b=>b.s==='occ').length,live=B.filter(b=>b.s!=='maint').length;
+  f.innerHTML=`<div class="row" style="justify-content:space-between"><div class="chips" role="tablist">${W.map(w=>`<button class="${w===ward?'on':''}" data-ward="${w}">${w==='all'?t('All wards'):w}</button>`).join('')}</div><b class="num">${Math.round(occ/live*100)}% · ${occ}/${live}</b></div>
+  <div class="beds">${B.map(b=>`<button class="bed" style="border-color:${BST[b.s][1]}" title="${esc(b.w+' '+b.name)}"><b>${b.name}</b><small style="color:var(--mut)">${b.cl}</small><div style="color:${BST[b.s][1]};font-weight:600;margin-top:4px">● ${t(BST[b.s][0])}</div>${b.ini?`<div class="num">${b.ini}${b.los?` · LOS ${b.los}d`:''}</div><small style="color:var(--mut)">${b.dr}</small>`:''}</button>`).join('')}</div>`}
+ if(tab==='emr'){f.innerHTML=`<p class="concept-note">⚑ ${lang==='ar'?'تصور غير متاح بعد. البيانات مختلقة.':'Concept, not yet available. All data is made up.'}</p>
+  <div class="p360"><span class="av">NA</span><div><b>Noura A. (sample)</b><div style="font-size:13px;color:var(--mut)" class="num">F · 42 y · O+ · MRN 00-482-117 · Riyadh Flagship · Bupa Arabia</div></div><span class="grow"></span><span class="allergy">⚠ PENICILLIN ALLERGY</span><span class="tag t-vio">Contact isolation</span></div>
+  <div class="split"><div class="card"><h4>${t('Timeline')}</h4><div class="tl"><div><b>12 Nov · ER visit</b>Asthma exacerbation · SpO₂ 93% → 98%</div><div><b>03 Oct · Clinic</b>HbA1c <span class="tag t-urg">7.4% HIGH</span></div><div><b>18 Aug · Radiology</b>Chest X-ray · no acute findings</div></div>${spark([7.9,7.7,7.6,7.4,7.4],'var(--urg)')}<small style="color:var(--mut)">HbA1c, 12 months</small></div>
+  <div class="card soap"><h4>${t('Note')} (SOAP)</h4><label>S</label><input value="Cough and fever for 3 days"><label>A · ${t('Diagnosis')}</label><div class="dx"><span>J20.9 Acute bronchitis</span><span>E11.9 Type 2 diabetes</span></div><label>${t('Prescribe')}</label><div class="row"><select id="rx" style="flex:1;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--card);color:var(--ink)"><option>Amoxicillin 500 mg · every 8 h · 7 days</option><option>Azithromycin 500 mg · once daily · 3 days</option></select><button class="btn pri" id="rxGo">${t('Prescribe')}</button></div><p id="rxMsg" style="font-size:13px;color:var(--ok)"></p></div></div>`;
+  document.getElementById('rxGo').onclick=()=>{const v=document.getElementById('rx').value;if(v.startsWith('Amoxicillin')){document.getElementById('cds').classList.add('on');document.getElementById('ovr').focus()}else document.getElementById('rxMsg').textContent='✓ '+v}}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;renderTab();return}const w=e.target.closest('[data-ward]');if(w){ward=w.dataset.ward;renderTab()}});
+setInterval(()=>{if(tab==='er')renderTab()},6000);
+// CDS modal
+const cds=document.getElementById('cds');
+document.getElementById('cdsAlt').onclick=()=>{cds.classList.remove('on');document.getElementById('rx').selectedIndex=1};
+document.getElementById('cdsOk').onclick=()=>{const r=document.getElementById('ovr').value.trim();if(r.length<5){document.getElementById('ovrErr').textContent=lang==='ar'?'اكتب سبباً واضحاً أولاً.':'Write a clear reason first.';return}cds.classList.remove('on');document.getElementById('ovr').value='';document.getElementById('ovrErr').textContent='';document.getElementById('rxMsg').textContent='✓ Override saved to the audit log (sample)'};
+document.getElementById('ovr').oninput=()=>document.getElementById('ovrErr').textContent='';
+document.addEventListener('keydown',e=>{if(e.key==='Escape')cds.classList.remove('on')});
+
+// ---------- bento
+const MODS=[['Duty roster','Monthly rosters, swaps, leave, part-time availability and approvals.','🗓',1,1],['ER board','5-level triage, live waits, close to a bed or theatre.','🚑',1,0],['Bed map','Ward tiles, housekeeping turnaround and transfers.','🛏',1,0],['Operating theatre','Room planner with clash checks and the WHO checklist.','🔪',1,0],['Inventory & expiry','Batches, expiry radar and first-expiry-first-out issuing.','📦',1,1],['Staff records','Contracts, SCFHS licences, courses and overtime.','🪪',1,0],['Booking & queue','Patient self-booking, check-in and a TV queue screen.','🎫',1,0],['Branches & roles','Many hospitals, branch switcher and per-role switches.','🏥',1,0],['Patient index & EMR','Patient 360 header, SOAP notes, ICD-10, e-prescriptions with allergy checks.','🩺',0,1],['Lab & radiology','Result verification, critical flags, modality worklists.','🧪',0,0],['Pharmacy dispensing','Dispensing queue with automatic batch choice.','💊',0,0],['Billing & insurance','Co-pay and insurer split, pre-authorisation, claims.','🧾',0,0]];
+function renderBento(){document.getElementById('bento').innerHTML=MODS.map(([n,d,i,live,big])=>`<article class="mod ${live?'':'concept'} ${big?'big':''}"><div class="row" style="justify-content:space-between"><span class="ic" aria-hidden="true">${i}</span><span class="tag ${live?'t-live':'t-concept'}">${t(live?'Live':'Concept')}</span></div><h3>${t(n)}</h3><p>${d}</p></article>`).join('')}
+
+// ---------- onboarding wizard
+let step=0,W={name:'Al-Noor Healthcare Group',sub:'alnoor',color:'#0284C7',br:['Riyadh Flagship','Jeddah Specialty'],mods:{roster:1,er:1,beds:1,ot:0,stock:1,hr:1}};
+function renderWiz(){document.querySelectorAll('[data-step]').forEach(b=>b.classList.toggle('on',+b.dataset.step===step));const b=document.getElementById('wizBody');
+ if(step===0)b.innerHTML=`<div class="field"><label for="wN">${lang==='ar'?'اسم المجموعة':'Group name'}</label><input id="wN" value="${esc(W.name)}"></div><div class="field"><label for="wS">${lang==='ar'?'الرابط':'Web address'}</label><div class="row"><input id="wS" value="${esc(W.sub)}" style="flex:1"><span style="color:var(--mut)">.yourdomain.sa</span></div></div><div class="field"><label for="wC">${lang==='ar'?'اللون':'Brand colour'}</label><input id="wC" type="color" value="${W.color}" style="height:44px;padding:4px"></div><div class="card" style="margin-top:12px;display:flex;gap:10px;align-items:center"><span class="av" style="background:${W.color};color:#fff">${esc(W.name[0]||'?')}</span><b>${esc(W.name)}</b><span class="grow"></span><button class="btn" style="background:${W.color};border-color:${W.color};color:#fff" type="button">${lang==='ar'?'معاينة الزر':'Button preview'}</button></div><div style="margin-top:14px"><button class="btn pri" data-next>${lang==='ar'?'التالي':'Next'}</button></div>`;
+ if(step===1)b.innerHTML=`${W.br.map((x,i)=>`<div class="tg"><span>🏥 ${esc(x)}</span><button class="btn" data-rm="${i}" type="button">${lang==='ar'?'إزالة':'Remove'}</button></div>`).join('')}<div class="row" style="margin-top:12px"><input id="wB" placeholder="Dammam Clinic" style="flex:1;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--card);color:var(--ink)"><button class="btn" id="wAdd" type="button">+ ${lang==='ar'?'إضافة فرع':'Add branch'}</button></div><p class="err-msg" id="wErr"></p><div><button class="btn pri" data-next>${lang==='ar'?'التالي':'Next'}</button></div>`;
+ if(step===2)b.innerHTML=`${[['roster','Duty roster'],['er','ER board'],['beds','Bed map'],['ot','Operating theatre'],['stock','Inventory & expiry'],['hr','Staff records']].map(([k,l])=>`<div class="tg"><span>${t(l)}</span><input type="checkbox" class="sw" data-mod="${k}" ${W.mods[k]?'checked':''} aria-label="${t(l)}"></div>`).join('')}${['Patient index & EMR','Lab & radiology','Billing & insurance'].map(l=>`<div class="tg"><span>${t(l)} <span class="tag t-concept">${t('Concept')}</span></span><input type="checkbox" class="sw" disabled aria-label="${t(l)}"></div>`).join('')}<p style="font-size:14px;margin-top:14px"><b>${esc(W.name)}</b> · ${W.br.length} ${lang==='ar'?'فروع':'branches'} · ${Object.values(W.mods).filter(Boolean).length} ${lang==='ar'?'وحدات':'modules'}</p><a class="btn pri" href="#demo">${t('Book a demo')}</a>`}
+document.getElementById('wiz').addEventListener('click',e=>{const s=e.target.closest('[data-step]');if(s){step=+s.dataset.step;renderWiz();return}
+ if(e.target.closest('[data-next]')){step=Math.min(2,step+1);renderWiz();return}const r=e.target.closest('[data-rm]');if(r){W.br.splice(+r.dataset.rm,1);renderWiz();return}
+ if(e.target.id==='wAdd'){const v=document.getElementById('wB').value.trim();if(!v){document.getElementById('wErr').textContent=lang==='ar'?'اكتب اسم الفرع أولاً.':'Type the branch name first.';return}W.br.push(v);renderWiz()}});
+document.getElementById('wiz').addEventListener('input',e=>{if(e.target.id==='wN'){W.name=e.target.value;const p=e.target.selectionStart;renderWiz();const n=document.getElementById('wN');n.focus();n.setSelectionRange(p,p)}if(e.target.id==='wS')W.sub=e.target.value.toLowerCase().replace(/[^a-z0-9-]/g,'');if(e.target.id==='wC'){W.color=e.target.value;renderWiz()}if(e.target.id==='wB')document.getElementById('wErr').textContent=''});
+document.getElementById('wiz').addEventListener('change',e=>{if(e.target.dataset.mod){W.mods[e.target.dataset.mod]=e.target.checked?1:0;renderWiz()}});
+
+// ---------- demo form
+function demoMsg(){const v=id=>document.getElementById(id).value.trim();const err=document.getElementById('dErr');err.textContent='';
+ if(!v('dN')||!v('dH')){err.textContent=lang==='ar'?'اكتب اسمك واسم المستشفى.':'Enter your name and hospital.';return null}
+ if(!v('dP')&&!v('dE')){err.textContent=lang==='ar'?'أضف رقم جوال أو بريداً لنتواصل معك.':'Add a mobile number or email so we can reply.';return null}
+ return `Demo request\nName: ${v('dN')}\nHospital: ${v('dH')}\nMobile: ${v('dP')}\nEmail: ${v('dE')}\nBeds: ${v('dB')}`}
+document.getElementById('demoF').onsubmit=e=>{e.preventDefault();const m=demoMsg();if(m)location.href=`mailto:${CONFIG.email}?subject=${encodeURIComponent('Demo request')}&body=${encodeURIComponent(m)}`};
+document.getElementById('dWa').onclick=()=>{const m=demoMsg();if(m)window.open(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(m)}`,'_blank','noopener')};
+document.getElementById('demoF').addEventListener('input',()=>document.getElementById('dErr').textContent='');
+
+try{lang=localStorage.getItem('pl_lang')||'en'}catch(e){}
+tr();
+</script>
+</body>
+</html>

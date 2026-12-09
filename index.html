@@ -541,6 +541,18 @@ table.avt td.avy{background:color-mix(in srgb,var(--ok) 10%,var(--card))!importa
 .bil{display:grid;grid-template-columns:130px 1fr 70px 90px 40px;gap:6px;margin-bottom:6px}@media(max-width:600px){.bil{grid-template-columns:1fr 1fr}.bil [data-bd]{grid-column:1/-1}}
 .inv{width:100%;margin:10px 0}.inv td,.inv th{padding:6px 4px!important}
 .dnote{width:100%;min-width:160px}
+
+/* v34: messages */
+.mthr{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.mb{max-width:80%;padding:10px 12px;border-radius:14px;font-size:14px}.mb small{display:block;margin-top:4px;font-size:11px;color:var(--mut)}
+.mb.pt{background:var(--soft);align-self:flex-start;border-end-start-radius:4px}.mb.st{background:var(--redsoft);align-self:flex-end;border-end-end-radius:4px}
+#msR{width:100%;box-sizing:border-box}.msgw .upr{min-height:300px}
+
+/* v35: photos, presets */
+.dia,.pav{overflow:hidden}.dia img,.pav img{width:100%;height:100%;object-fit:cover;display:block}
+.pav{width:40px;height:40px;border-radius:50%;background:var(--redsoft);flex:none;display:block;margin-bottom:6px}.pav:empty{display:none}
+.phup{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--red);cursor:pointer;padding:6px 10px;border-radius:999px;border:1px solid var(--line)}
+.dppre{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 4px}.dppre .chipx{min-height:30px!important;font-size:12px!important;padding:0 10px!important;border-radius:999px!important;border:1px dashed var(--line2)!important;background:var(--card)!important}
 </style>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
@@ -680,16 +692,16 @@ function tabList(){const t=[['roster','cal','Roster']];
  if((S.booking&&(role==='admin'||can('booking')))||isRec())t.push(['booking','heart',isRec()||role==='admin'?'Front desk':'Booking']);
  if(role==='admin')t.push(['stats','chart','Analytics']);
  if(role==='admin'||role==='hr'||(role==='head'&&can('hr'))||((role==='employee'||role==='head')&&myStaff))t.push(['hr','user',role==='admin'||role==='hr'||(role==='head'&&can('hr'))?'Staff records':'My file']);
- if((role==='employee'||role==='head')&&myStaff)t.push(['mypt','user','My patients']);if(can('er'))t.push(['er','pulse','ER board']);if(can('beds'))t.push(['beds','bed','Beds']);if(can('ot'))t.push(['ot','knife','Operating theatre']);
+ if((role==='employee'||role==='head')&&myStaff)t.push(['mypt','user','My patients']);if(role==='admin'||role==='reception')t.push(['msgs','mail','Messages']);if(can('er'))t.push(['er','pulse','ER board']);if(can('beds'))t.push(['beds','bed','Beds']);if(can('ot'))t.push(['ot','knife','Operating theatre']);
  if(erpBuyer()){t.push(['stock','box','Inventory']);t.push(['buy','brief','Purchasing'])}else if(role==='nurse')t.push(['stock','box','Supplies'])
  if(role==='employee'||role==='admin'){t.push(['patients','user','Patients']);t.push(['reports','tag','Reports'])}
  return t}
-function modHTML(){switch(view){case'home':return homeHTML();case'patients':return patientsHTML();case'reports':return reportsHTML();case'today':return todayHTML();case'avail':return availHTML();case'leave':return leaveHTML();case'jobs':return jobsHTML();case'booking':return deskHTML();case'stats':return statsHTML();case'hr':return hrHTML();case'stock':return stockHTML();case'buy':return buyHTML();case'mypt':return myPtHTML();case'er':return erHTML();case'beds':return bedsHTML();case'ot':return otHTML()}return ''}
+function modHTML(){switch(view){case'home':return homeHTML();case'patients':return patientsHTML();case'reports':return reportsHTML();case'today':return todayHTML();case'avail':return availHTML();case'leave':return leaveHTML();case'jobs':return jobsHTML();case'booking':return deskHTML();case'stats':return statsHTML();case'hr':return hrHTML();case'stock':return stockHTML();case'buy':return buyHTML();case'msgs':return msgsHTML();case'mypt':return myPtHTML();case'er':return erHTML();case'beds':return bedsHTML();case'ot':return otHTML()}return ''}
 function modAfter(){const k=view+'|'+HID+'|'+role;if(MOD.key===k)return;modStop();MOD.key=k;
  const sub=(q,fn)=>MOD.unsubs.push(fb.onSnapshot(q,s=>{fn(s);modRefresh()},e=>{console.warn(view,e);MOD.err=fbErr(e);modRefresh()}));
  const col=p=>fb.collection(fs,HP(p));MOD.err='';
  if(!fb||!authUser)return;
- if(admAfter(sub,col)||erpAfter(sub,col)||clinAfter(sub,col)||payAfter(sub,col))return;
+ if(msgAfter(sub,col)||admAfter(sub,col)||erpAfter(sub,col)||clinAfter(sub,col)||payAfter(sub,col))return;
  if(view==='home'){sub(col('avail'),q=>{MOD.avail={};q.forEach(d=>MOD.avail[d.id]=d.data());MOD.availOk=1});
   if(role==='admin'||role==='head')sub(fb.query(col('leave'),fb.where('status','in',['pending','approved'])),q=>{MOD.leave={};q.forEach(d=>MOD.leave[d.id]={...d.data(),_id:d.id});MOD.lvPend=Object.values(MOD.leave).filter(l=>l.status==='pending').length});
   else sub(fb.query(col('leave'),fb.where('uid','==',authUser.uid)),q=>{MOD.leave={};q.forEach(d=>MOD.leave[d.id]={...d.data(),_id:d.id})});
@@ -995,7 +1007,7 @@ document.addEventListener('change',async e=>{const t=e.target;if(t.id==='ptH'){P
 function applyBrand(){const b=/^#[0-9a-f]{6}$/i.test(S.brand||'')?S.brand:'#0284C7',r=document.documentElement.style;
  if(dark()){r.setProperty('--red',`color-mix(in srgb, ${b} 55%, white)`);r.setProperty('--redh',`color-mix(in srgb, ${b} 40%, white)`);r.setProperty('--redsoft',`color-mix(in srgb, ${b} 28%, #1c1c20)`)}
  else{r.setProperty('--red',b);r.setProperty('--redh',`color-mix(in srgb, ${b} 80%, black)`);r.setProperty('--redsoft',`color-mix(in srgb, ${b} 12%, white)`)}}
-const PAGE_T={mypt:'My patients',er:'ER board',beds:'Beds',ot:'Operating theatre',hr:'Staff records',stock:'Inventory',buy:'Purchasing',home:'Dashboard',stats:'Analytics',roster:'Roster',today:'Today',avail:'Availability',leave:'Leave',jobs:'Jobs',booking:'Booking',patients:'Patients',reports:'Reports'};
+const PAGE_T={msgs:'Patient messages',mypt:'My patients',er:'ER board',beds:'Beds',ot:'Operating theatre',hr:'Staff records',stock:'Inventory',buy:'Purchasing',home:'Dashboard',stats:'Analytics',roster:'Roster',today:'Today',avail:'Availability',leave:'Leave',jobs:'Jobs',booking:'Booking',patients:'Patients',reports:'Reports'};
 function navList(){if(!authUser||!meDoc||role==='viewer')return [];return [['home','grid','Dashboard'],...tabList()]}
 const navLabel=(k,l)=>k==='roster'?T('tab_roster'):k==='patients'?T('tab_patients'):k==='reports'?T('tab_reports'):esc(L(l));
 function sideHTML(){const N=navList();if(!N.length)return '';const badge=n=>n?`<span class="badge">${n}</span>`:'';
@@ -1746,7 +1758,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
 }});
 
 // ---------- accounts, roles and live data (Firebase)
-const APPV='v33',FBV='10.12.2',LOGIN_DOMAIN='example.com';
+const APPV='v35',FBV='10.12.2',LOGIN_DOMAIN='example.com';
 const FBC=window.FIREBASE_CONFIG||{};
 const C_=(c,d,h,hrs,cat)=>({c,d,h,hrs,cat,min:0});
 const DEFAULT_CODES=[C_('D','Day shift','8:00-20:00',12,'day'),C_('E','Evening shift','10:00-22:00',12,'evening'),C_('N','Night shift','20:00-8:00',12,'night'),C_('AD','Admin day','9:00-19:00',10,'admin'),C_('OR','Orientation','',0,'admin'),C_('AL','Annual leave','',0,'leave'),C_('EL','Eid leave','',0,'leave'),C_('EmL','Emergency leave','',0,'leave'),C_('SL','Sick leave','',0,'leave'),C_('OFF','Off request','',0,'off')];
@@ -2267,7 +2279,7 @@ function uHostsField(u){if(!isOwner||hospIds().length<2)return '';const own=u.ho
 function uHosps(row,u){if(!isOwner){return u.hosps&&u.hosps.length?{hosps:u.hosps}:{}}const v=[...row.querySelectorAll('[data-uh]')].filter(c=>c.checked).map(c=>c.dataset.uh);return v.length?{hosps:v}:{}}
 
 // ----- menu layers
-const NAV_G={mypt:'My work',home:'My work',roster:'My work',today:'My work',avail:'My work',leave:'My work',jobs:'Department',booking:'Department',patients:'Department',reports:'Department',er:'Department',beds:'Department',ot:'Department',stock:'Operations',buy:'Operations',stats:'Insights'};
+const NAV_G={msgs:'Department',mypt:'My work',home:'My work',roster:'My work',today:'My work',avail:'My work',leave:'My work',jobs:'Department',booking:'Department',patients:'Department',reports:'Department',er:'Department',beds:'Department',ot:'Department',stock:'Operations',buy:'Operations',stats:'Insights'};
 function navGroups(N,btn){const order=['My work','Department','Operations','Insights'],g={};for(const x of N){let k=NAV_G[x[0]]||'Department';if(x[0]==='hr')k=role==='admin'||role==='hr'||role==='head'?'Operations':'My work';if(x[0]==='stock'&&role==='nurse')k='Department';(g[k]=g[k]||[]).push(x)}
  return order.filter(k=>g[k]).map((k,i)=>`<div class="sgrp"${i?'':' style="padding-top:8px"'}>${esc(L(k))}</div><nav class="snav">${g[k].map(btn).join('')}</nav>`).join('')}
 
@@ -2487,7 +2499,7 @@ Object.assign(AR,{'Can open':'يمكنه فتح','Role and department':'الدو
 
 // ---------- v23: clean dashboard look, search, page subtitles, staffing chart
 Object.assign(IC,{search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'});
-const PAGE_SUB={home:'Your day at a glance',roster:'Plan and publish the monthly duty roster',today:'Who is working today and tomorrow',avail:'Part-time availability and approvals',leave:'Leave requests and balances',jobs:'Open positions and applicants',booking:'Appointments, check-in and queue',patients:'Patients seen by doctors',reports:'Medical reports',stats:'Staffing, bookings and trends',hr:'Contracts, licences and attendance',stock:'Stock levels, batches and expiry',buy:'Purchase requests, orders and suppliers',er:'Live emergency department board',beds:'Ward and bed status',ot:'Theatre bookings by room'};
+const PAGE_SUB={msgs:'Questions from patients, with replies',mypt:'Your upcoming visits and admitted patients',home:'Your day at a glance',roster:'Plan and publish the monthly duty roster',today:'Who is working today and tomorrow',avail:'Part-time availability and approvals',leave:'Leave requests and balances',jobs:'Open positions and applicants',booking:'Appointments, check-in and queue',patients:'Patients seen by doctors',reports:'Medical reports',stats:'Staffing, bookings and trends',hr:'Contracts, licences and attendance',stock:'Stock levels, batches and expiry',buy:'Purchase requests, orders and suppliers',er:'Live emergency department board',beds:'Ward and bed status',ot:'Theatre bookings by room'};
 Object.assign(AR,{'Search anything':'ابحث عن أي شيء','Pages':'الصفحات','People':'الأشخاص','Staffing this month':'التغطية هذا الشهر','Doctors on duty each day':'عدد الأطباء المناوبين كل يوم','Today':'اليوم','Past':'مضت','Coming':'قادمة','No results':'لا توجد نتائج'});
 for(const k in PAGE_SUB)if(!AR[PAGE_SUB[k]])AR[PAGE_SUB[k]]=AR[PAGE_SUB[k]]||PAGE_SUB[k];
 const searchBox=()=>navList().length?`<div class="tsearch" role="search"><span class="tsi">${ic('search')}</span><input id="gSearch" type="search" autocomplete="off" placeholder="${esc(L('Search anything'))}" aria-label="${esc(L('Search anything'))}"><kbd class="hidem">Ctrl K</kbd><div class="tsr" id="gRes" hidden></div></div>`:'';
@@ -2836,6 +2848,78 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
  if(t.id==='rateBtn'){rateModal();return}if(t.id==='rateOk'){rateSave();return}
  if(t.dataset.apok2){e.stopImmediatePropagation();t.disabled=true;await apptDecide(t.dataset.apok2,true);return}if(t.dataset.apno2){e.stopImmediatePropagation();if(confirmBox(L('Reject this request?'))){t.disabled=true;await apptDecide(t.dataset.apno2,false)}return}
  if(t.id==='apGo'){t.disabled=true;await applApprove2(t.dataset.uid);return}},true);
+
+if(!IC.mail)IC.mail='<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>';
+
+// ---------- v34: patient messages to the hospital, with replies
+Object.assign(AR,{'Messages':'الرسائل','New message':'رسالة جديدة','Subject':'الموضوع','Message':'الرسالة','Send':'إرسال','Reply':'رد','Close conversation':'إغلاق المحادثة','Reopen':'إعادة فتح','Open':'مفتوحة','Answered':'تم الرد','Closed':'مغلقة','No messages yet.':'لا توجد رسائل بعد.','Write your message':'اكتب رسالتك','Hospital':'المستشفى','Patient messages':'رسائل المرضى'});
+const MS={list:{},ok:0,sel:'',f:'open',pt:null,ptH:''};
+const MST={open:['Open','ap-pending'],answered:['Answered','ap-active'],closed:['Closed','lg-save']};
+const canMsg=()=>role==='admin'||role==='reception';
+function msgAfter(sub,col){if(view==='msgs'&&canMsg()){sub(fb.query(col('msg'),fb.orderBy('last','desc'),fb.limit(200)),q=>{MS.list={};q.forEach(d=>MS.list[d.id]={...d.data(),_id:d.id});MS.ok=1});return true}
+ if(view==='home'&&canMsg())sub(fb.query(col('msg'),fb.where('status','==','open')),q=>{MS.open=q.size});return false}
+const thread=m=>`<div class="mthr">${[{by:m.name,text:m.text,at:m.at,staff:false},...(m.replies||[])].map(r=>`<div class="mb ${r.staff?'st':'pt'}"><div>${esc(r.text).replace(/\n/g,'<br>')}</div><small>${esc(r.by||'')} · ${esc(new Date(r.at).toLocaleString([], {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</small></div>`).join('')}</div>`;
+function msgsHTML(){const all=Object.values(MS.list),R=all.filter(m=>MS.f==='all'||m.status===MS.f);const m=MS.list[MS.sel];
+ return pageWrap('Patient messages','',`<div class="uchips">${['open','answered','closed','all'].map(k=>`<button type="button" class="uchip ${MS.f===k?'on':''}" data-msf="${k}">${esc(L(k==='all'?'All':MST[k][0]))} ${all.filter(x=>k==='all'||x.status===k).length}</button>`).join('')}</div>
+ <div class="umgr msgw"><aside class="upl"><div class="uplist">${R.map(x=>`<div class="upi ${x._id===MS.sel?'on':''}"><button class="upb" data-msel="${esc(x._id)}"><span class="upt"><b>${esc(x.name||'')}</b><small>${esc(x.subject||'')} · ${esc(new Date(x.last||x.at).toLocaleDateString([], {day:'numeric',month:'short'}))}</small></span>${x.status==='open'?'<span class="dot w"></span>':''}</button></div>`).join('')||`<p class="hint">${esc(L('No messages yet.'))}</p>`}</div></aside>
+ <section class="upr">${m?`<div class="row2" style="justify-content:space-between;align-items:center"><div><h3 style="margin:0">${esc(m.subject||'')}</h3><small class="mut">${esc(m.name||'')}${m.phone?' · '+esc(m.phone):''}</small></div>${pill(MST[m.status][1],MST[m.status][0])}</div>${thread(m)}
+ ${m.status!=='closed'?`<textarea id="msR" rows="3" maxlength="1000" placeholder="${esc(L('Reply'))}…"></textarea><div class="bar"><button data-msclose="${esc(m._id)}">${esc(L('Close conversation'))}</button><button class="pri" data-msreply="${esc(m._id)}">${esc(L('Send'))}</button></div>`:`<div class="bar"><button data-msopen="${esc(m._id)}">${esc(L('Reopen'))}</button></div>`}`:`<p class="hint">${esc(L('Choose a conversation.'))}</p>`}</section></div>`)}
+async function msgReply(id){const m=MS.list[id],t=($('#msR').value||'').trim();if(!m||!t){toast(L('Write your message'));return}const r={by:meDoc.name||'',text:t.slice(0,1000),at:Date.now(),staff:true};
+ try{await fb.updateDoc(fb.doc(fs,HP('msg'),id),{replies:[...(m.replies||[]),r],status:'answered',last:Date.now()});if(m.uid)await sendNotif(m.uid,`${hospName(HID)} replied: ${m.subject||''}`);logAct('account',`Replied to patient message: ${m.subject||''}`)}catch(e){toast(fbErr(e))}}
+async function msgStatus(id,st){try{await fb.updateDoc(fb.doc(fs,HP('msg'),id),{status:st,last:Date.now()})}catch(e){toast(fbErr(e))}}
+
+// ----- patient portal: Messages tab
+async function ptMsgLoad(){const h=MS.ptH||PT.h||(PT.hosps&&PT.hosps[0]&&PT.hosps[0].id);if(!h){if(!PT.hosps)loadPtHosps();return}MS.ptH=h;MS.pt=null;ptRender();try{const q=await fb.getDocs(fb.query(fb.collection(fs,HPx(h,'msg')),fb.where('uid','==',authUser.uid)));MS.pt=q.docs.map(d=>({...d.data(),_id:d.id})).sort((a,b)=>(b.last||b.at)-(a.last||a.at))}catch(e){MS.pt=[];toast(fbErr(e))}ptRender()}
+const _patientPage34=patientPage;patientPage=function(){let h=_patientPage34();h=h.replace(/(<nav class="tabs"[^>]*>[\s\S]*?)(<\/nav>)/,`$1<button type="button" data-ptv="msg" aria-current="${PT.v==='msg'?'page':'false'}">${L('Messages')}</button>$2`);if(PT.v!=='msg')return h;
+ const p=myPatient||{};if(MS.pt===null&&!ptMsgLoad.busy){ptMsgLoad.busy=1;setTimeout(()=>{ptMsgLoad().finally(()=>ptMsgLoad.busy=0)},0)}
+ const body=`<div class="f"><label>${L('Hospital')}<select id="msH">${(PT.hosps||[]).map(x=>`<option value="${esc(x.id)}" ${MS.ptH===x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label><label>${L('Subject')}<input id="msS" maxlength="80" placeholder="Question about my appointment"></label></div><label class="pl">${L('Message')}<textarea id="msT" rows="3" maxlength="1000"></textarea></label><div class="bar"><button type="button" class="pri" id="msSend">${L('Send')}</button></div>
+ <div class="usec">${L('Messages')}</div>${MS.pt===null?`<p class="hint">${L('Loading…')}</p>`:MS.pt.length?MS.pt.map(m=>`<div class="lgr"><div class="lgh"><b>${esc(m.subject||'')}</b>${pill(MST[m.status][1],MST[m.status][0])}</div>${thread(m)}${m.status!=='closed'?`<div class="hrow"><input data-msptr="${esc(m._id)}" maxlength="1000" placeholder="${esc(L('Reply'))}…"><button type="button" data-msptsend="${esc(m._id)}">${L('Send')}</button></div>`:''}</div>`).join(''):`<p class="hint">${L('No messages yet.')}</p>`}`;
+ const a=h.indexOf('</nav>')+6,b=h.indexOf('<button class="link" id="signOut">');return a>5&&b>a?h.slice(0,a)+body+h.slice(b):h};
+async function ptMsgSend(){const h=$('#msH').value,s=$('#msS').value.trim(),t=$('#msT').value.trim(),p=myPatient||{};if(!h||!s||!t){toast(L('Write your message'));return}
+ try{await fb.addDoc(fb.collection(fs,HPx(h,'msg')),{uid:authUser.uid,name:p.name||p.contact||'',phone:p.phone||'',subject:s,text:t,status:'open',at:Date.now(),last:Date.now(),replies:[]});toast('Sent ✓');MS.ptH=h;await ptMsgLoad()}catch(e){toast(fbErr(e))}}
+async function ptMsgReply(id){const m=(MS.pt||[]).find(x=>x._id===id),i=document.querySelector(`[data-msptr="${CSS.escape(id)}"]`),t=(i&&i.value||'').trim();if(!m||!t)return;const p=myPatient||{};
+ try{await fb.updateDoc(fb.doc(fs,HPx(MS.ptH,'msg'),id),{replies:[...(m.replies||[]),{by:p.name||'',text:t.slice(0,1000),at:Date.now(),staff:false}],status:'open',last:Date.now()});await ptMsgLoad()}catch(e){toast(fbErr(e))}}
+
+// ----- hooks
+const _homeHTML34=homeHTML;homeHTML=function(){const h=_homeHTML34();if(!canMsg()||!MS.open)return h;return h.replace('<div class="kgrid">',`<div class="kgrid"><button class="kcardx" data-view="msgs"><small>${esc(L('Patient messages'))}</small><b>${MS.open}</b><span>${esc(L('Open'))}</span></button>`)};
+document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.msf){MS.f=t.dataset.msf;render();return}if(t.dataset.msel){MS.sel=t.dataset.msel;render();return}
+ if(t.dataset.msreply){t.disabled=true;await msgReply(t.dataset.msreply);t.disabled=false;return}
+ if(t.dataset.msclose){msgStatus(t.dataset.msclose,'closed');return}if(t.dataset.msopen){msgStatus(t.dataset.msopen,'open');return}
+ if(t.id==='msSend'){t.disabled=true;await ptMsgSend();t.disabled=false;return}if(t.dataset.msptsend){t.disabled=true;await ptMsgReply(t.dataset.msptsend);t.disabled=false;return}
+ if(t.dataset.ptv==='msg'){MS.pt=null}});
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='msH'){MS.ptH=e.target.value;MS.pt=null;ptMsgLoad()}});
+
+
+// ---------- v35: doctor photos, past visits for patients, department presets
+Object.assign(AR,{'Photo':'الصورة','Upload photo':'رفع صورة','Remove photo':'حذف الصورة','Past visits':'الزيارات السابقة','Upcoming':'القادمة','Quick add':'إضافة سريعة','Done':'تمت','No-show':'لم يحضر'});
+const PHOTO={};
+async function photoGet(h,sid){const k=h+'/'+sid;if(PHOTO[k]!==undefined)return PHOTO[k];PHOTO[k]=null;try{const d=await fb.getDoc(fb.doc(fs,HPx(h,'photos'),sid));PHOTO[k]=d.exists()?d.data().img||'':''}catch(e){PHOTO[k]=''}return PHOTO[k]}
+function shrink(file,size){return new Promise((ok,no)=>{if(!/^image\//.test(file.type))return no(new Error('Choose a photo (JPG or PNG).'));const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),s=Math.min(im.width,im.height);c.width=c.height=size;c.getContext('2d').drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,size,size);ok(c.toDataURL('image/jpeg',.8))};im.onerror=()=>no(new Error('This photo could not be read.'));im.src=r.result};r.readAsDataURL(file)})}
+// fill any avatar that carries data-photo="<staffId>" once the photo is known
+function paintPhotos(h){document.querySelectorAll('[data-photo]').forEach(async el=>{const sid=el.dataset.photo;const img=await photoGet(h||HID,sid);if(img&&!el.querySelector('img')){el.innerHTML=`<img src="${img}" alt="">`;el.classList.add('hasimg')}})}
+// details card (roster) and edit form: show and change the photo
+const _docInfo35=docInfo;docInfo=function(sid){_docInfo35(sid);const a=$('#ov .dia');if(a){a.dataset.photo=sid;paintPhotos()}if(isAdmin()){const h=$('#ov .dihead');if(h)h.insertAdjacentHTML('beforeend',`<span class="grow"></span><label class="phup">${ic('user')}${esc(L('Upload photo'))}<input type="file" accept="image/*" data-phup="${esc(sid)}" hidden></label>`)}};
+async function photoUp(sid,file){try{const img=await shrink(file,200);if(img.length>120000)throw new Error('Photo is too large.');await fb.setDoc(fb.doc(fs,HP('photos'),sid),{img,at:Date.now()});PHOTO[HID+'/'+sid]=img;toast(L('Saved'));docInfo(sid);logAct('save',`Photo updated: ${staffName(sid)}`)}catch(e){toast(e.message||fbErr(e))}}
+// public page and patient booking cards
+function pubPhotos(){if(!PUBH||!PB.info)return;document.querySelectorAll('.pubdoc').forEach((card,i)=>{const d=(PB.info.doctors||[]).filter(x=>!PB.dept||x.dept===PB.dept)[i];const a=card.querySelector('.dia');if(d&&a&&!a.dataset.photo){a.dataset.photo=d.id}});paintPhotos(PUBH)}
+function ptPhotos(){if(screen!=='patient'||PT.v!=='book'||!PT.h)return;document.querySelectorAll('.ptdocs [data-ptdoc],.ptdocs button').forEach(b=>{const id=b.dataset.ptdoc||b.dataset.doc||b.dataset.d;if(!id||b.querySelector('.pav'))return;b.insertAdjacentHTML('afterbegin',`<span class="pav" data-photo="${esc(id)}"></span>`)});paintPhotos(PT.h)}
+// patient: past visits with their result
+const _patientPage35=patientPage;patientPage=function(){if(PT.v!=='mine'||!PT.mine)return _patientPage35();const all=PT.mine,past=all.filter(a=>a.startMs<Date.now()).sort((a,b)=>b.startMs-a.startMs);PT.mine=all.filter(a=>a.startMs>=Date.now());let h;try{h=_patientPage35()}finally{PT.mine=all}if(!past.length)return h;
+ const st=a=>a._pst===undefined?'':a._pst==='done'?pill('ap-active','Done'):a._pst==='noshow'?pill('ap-suspended','No-show'):a._pst==='gone'?'':pill('lg-save',a._pst);
+ const sec=`<div class="usec">${L('Past visits')} (${past.length})</div>${past.slice(0,30).map(a=>`<div class="lgr"><div class="lgh"><b>${esc(a.doctor)}</b>${st(a)}<time>${esc(a.hname||'')}</time></div><div class="lgs">${esc(fmtDate(a.date))} · ${esc(a.time.slice(0,2)+':'+a.time.slice(2))}</div></div>`).join('')}`;
+ const i=h.indexOf('<button class="link" id="signOut">');return i>0?h.slice(0,i)+sec+h.slice(i):h};
+async function pastStatus(){if(screen!=='patient'||PT.v!=='mine'||!PT.mine||pastStatus.busy)return;const P=PT.mine.filter(a=>a.startMs<Date.now()&&a._pst===undefined).slice(0,30);if(!P.length)return;pastStatus.busy=1;
+ for(const a of P){try{const d=await fb.getDoc(fb.doc(fs,HPx(a.hid,'appt'),a.id));a._pst=d.exists()?d.data().status:'gone'}catch(e){a._pst='gone'}}pastStatus.busy=0;ptRender()}
+// hospital setup: one-click common departments
+const DEPT_PRESET=['Emergency','Family medicine','Internal medicine','Pediatrics','Obstetrics and gynecology','Orthopedics','Cardiology','Neurology','Oncology','Radiology','Physical therapy','Dermatology','ENT','Ophthalmology','Dentistry','General surgery','Urology','Psychiatry','ICU'];
+const _setupModal35=setupModal;setupModal=function(){_setupModal35.apply(this,arguments);const add=$('#dpAdd');if(!add||$('#dpPre'))return;const have=new Set((S.depts||[]).map(d=>d.name.toLowerCase()));
+ add.closest('.hrow').insertAdjacentHTML('afterend',`<div id="dpPre" class="dppre"><span class="hint">${esc(L('Quick add'))}:</span>${DEPT_PRESET.filter(n=>!have.has(n.toLowerCase())).map(n=>`<button type="button" class="chipx" data-dppre="${esc(n)}">+ ${esc(L(n))}</button>`).join('')}</div>`)};
+// hooks
+const _render35=render;render=function(){_render35.apply(this,arguments);try{if(PUBH)pubPhotos();else{ptPhotos();pastStatus();if(screen==='app'&&view==='roster')document.querySelectorAll('#grid .who[data-info]').forEach(b=>{})}}catch(e){console.warn('v35',e)}};
+const _ptRender35=ptRender;ptRender=function(){_ptRender35.apply(this,arguments);try{ptPhotos();pastStatus()}catch(e){}};
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.phup&&t.files&&t.files[0])photoUp(t.dataset.phup,t.files[0])});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-dppre]');if(!t)return;const n=$('#dpNew'),a=$('#dpAdd');if(n&&a){n.value=t.dataset.dppre;a.click();t.remove()}},true);
 
 // ---------- start
 {const d=new Date();S.cur=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}

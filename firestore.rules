@@ -1,5 +1,7 @@
 rules_version = '2';
-// Duty roster security rules (v33): adds admissions and discharge bills (adm), appointment requests needing approval, nurse sign-up approval.
+// Duty roster security rules (v35): adds doctor photos (photos), readable by anyone for the public page.
+// v34: adds patient messages (msg).
+// v33: adds admissions and discharge bills (adm), appointment requests needing approval, nurse sign-up approval.
 // v32: adds front-desk payments (pay) and online payment ids on appointments.
 // v21: adds branches (users.hosps), nurse role, ER board, beds, operating theatre, expiry batches: several hospitals, heads of department, part-time applicants, leave, jobs, patient booking.
 // The main hospital keeps its data at the top level (as before); other hospitals live under /hospitals/{id}/.
@@ -162,6 +164,23 @@ service cloud.firestore {
     match /suppliers/{id} {
       allow read: if buyerOf('main');
       allow write: if adminOf('main') || storeOf('main');
+    }
+    // ----- v35: doctor photos (small, max ~120 KB), shown on the public page and in booking.
+    match /photos/{sid} {
+      allow read: if true;
+      allow write: if adminOf('main') && request.resource.data.img is string && request.resource.data.img.size() < 150000;
+      allow delete: if adminOf('main');
+    }
+    // ----- v34: patient messages. Patients see only their own; admin and reception answer.
+    match /msg/{id} {
+      allow read: if adminOf('main') || receptionOf('main') || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'open'
+        && request.resource.data.replies.size() == 0 && request.resource.data.text is string && request.resource.data.text.size() <= 1000;
+      allow update: if adminOf('main') || receptionOf('main')
+        || (signedIn() && resource.data.uid == request.auth.uid && request.resource.data.uid == resource.data.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['replies', 'status', 'last'])
+            && request.resource.data.status == 'open' && request.resource.data.replies.size() == resource.data.replies.size() + 1);
+      allow delete: if adminOf('main');
     }
     // ----- v33: admissions and discharge bills. Doctors read only their own patients.
     match /adm/{id} {
@@ -353,6 +372,23 @@ service cloud.firestore {
       match /suppliers/{id} {
         allow read: if buyerOf(h);
         allow write: if adminOf(h) || storeOf(h);
+      }
+      // ----- v35: doctor photos (small, max ~120 KB), shown on the public page and in booking.
+      match /photos/{sid} {
+        allow read: if true;
+        allow write: if adminOf(h) && request.resource.data.img is string && request.resource.data.img.size() < 150000;
+        allow delete: if adminOf(h);
+      }
+      // ----- v34: patient messages. Patients see only their own; admin and reception answer.
+      match /msg/{id} {
+        allow read: if adminOf(h) || receptionOf(h) || (signedIn() && resource.data.uid == request.auth.uid);
+        allow create: if signedIn() && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'open'
+          && request.resource.data.replies.size() == 0 && request.resource.data.text is string && request.resource.data.text.size() <= 1000;
+        allow update: if adminOf(h) || receptionOf(h)
+          || (signedIn() && resource.data.uid == request.auth.uid && request.resource.data.uid == resource.data.uid
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['replies', 'status', 'last'])
+              && request.resource.data.status == 'open' && request.resource.data.replies.size() == resource.data.replies.size() + 1);
+        allow delete: if adminOf(h);
       }
       // ----- v33: admissions and discharge bills. Doctors read only their own patients.
       match /adm/{id} {

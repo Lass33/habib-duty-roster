@@ -29,7 +29,10 @@ service cloud.firestore {
     function receptionOf(h) { return active() && me().role == 'reception' && inH(h); }
     function hrOf(h) { return active() && me().role == 'hr' && inH(h); }
     function anyHr() { return active() && me().role == 'hr'; }
-    function storeOf(h) { return active() && me().role == 'store' && inH(h); }
+    // v41: a pharmacist has the same stock rights as a store officer (items, batches, controlled drugs)
+    function storeOf(h) { return active() && me().role in ['store', 'pharm'] && inH(h); }
+    function qualityOf(h) { return active() && me().role == 'quality' && inH(h); }
+    function finOf(h) { return active() && me().role == 'fin' && inH(h); }
     function maintOf(h) { return active() && me().role == 'maint' && inH(h); }
     function buyerOf(h) { return adminOf(h) || storeOf(h) || headOf(h) || maintOf(h); }
     function memberOf(h) { return isSuper() || (active() && inH(h)); }
@@ -38,6 +41,8 @@ service cloud.firestore {
     function bedOf(h) { return adminOf(h) || headOf(h) || empOf(h) || nurseOf(h) || maintOf(h); }
     function otOf(h) { return adminOf(h) || headOf(h) || empOf(h) || nurseOf(h); }
     // Patient fields: initials or file number only, never a name, ID or phone.
+    // v39: clock-in code shown on the department screen; valid for ~2 minutes
+    function clockOk(p, c) { return exists(p) && get(p).data.code == c && request.time.toMillis() < get(p).data.until; }
     function iniOk(d) { return d.get('ini', '') is string && d.get('ini', '').size() <= 12 && !d.keys().hasAny(['name', 'patient', 'nid', 'phone']); }
     function mainCfg() { return /databases/$(database)/documents/app/config; }
     function hospCfg(h) { return /databases/$(database)/documents/hospitals/$(h)/app/config; }
@@ -55,6 +60,7 @@ service cloud.firestore {
 
     // Mobile numbers: admins only
     match /private/{docId} {
+      allow read, write: if docId == 'pay' && finOf('main');
       allow read, write: if adminOf('main');
     }
 
@@ -94,7 +100,9 @@ service cloud.firestore {
       allow read: if adminOf('main');
       allow create: if (active() || isSuper()) && request.resource.data.uid == request.auth.uid
         && request.resource.data.at is number;
-      allow update, delete: if false;
+      allow update: if false;
+      // v40: retention — admins may delete entries older than one year, never newer
+      allow delete: if adminOf('main') && resource.data.at < request.time.toMillis() - 31536000000;
     }
 
     // ----- v14: availability, leave, jobs, applications, patient booking
@@ -174,6 +182,74 @@ service cloud.firestore {
         && request.resource.data.witness == request.auth.uid;
       allow delete: if false;
     }
+    // ----- v39: shift swap board (doctors offer, colleagues take, admin approves)
+    match /swapb/{id} {
+      allow read: if memberOf('main');
+      allow create: if empOf('main') && request.resource.data.uid == request.auth.uid
+        && request.resource.data.staff == me().staff && request.resource.data.status == 'open';
+      allow update: if adminOf('main')
+        || (empOf('main') && resource.data.status == 'open' && resource.data.uid != request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','claimBy','claimStaff','claimName','claimDate','claimAt'])
+            && request.resource.data.status == 'claimed' && request.resource.data.claimBy == request.auth.uid
+            && request.resource.data.claimStaff == me().staff)
+        || (signedIn() && resource.data.uid == request.auth.uid && resource.data.status in ['open', 'claimed']
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+            && request.resource.data.status == 'withdrawn');
+      allow delete: if adminOf('main');
+    }
+    // ----- v39: attendance. Time comes from the server; the QR code must be the current one.
+    match /att/{id} {
+      allow read: if adminOf('main') || headOf('main') || hrOf('main') || finOf('main') || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if memberOf('main') && id == request.auth.uid + '_' + request.resource.data.date
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.staff == me().get('staff', '')
+        && request.resource.data.in == request.time
+        && !request.resource.data.keys().hasAny(['out'])
+        && clockOk(/databases/$(database)/documents/private/clock, request.resource.data.code);
+      allow update: if adminOf('main')
+        || (signedIn() && resource.data.uid == request.auth.uid && !resource.data.keys().hasAny(['out'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['out', 'code'])
+            && request.resource.data.out == request.time
+            && clockOk(/databases/$(database)/documents/private/clock, request.resource.data.code));
+      allow delete: if adminOf('main');
+    }
+    // ----- v40: incidents and complaints (initials only, no patient names)
+    match /inc/{id} {
+      allow read: if adminOf('main') || headOf('main') || qualityOf('main') || (signedIn() && resource.data.by == request.auth.uid);
+      allow create: if memberOf('main') && request.resource.data.by == request.auth.uid
+        && request.resource.data.status == 'new' && iniOk(request.resource.data);
+      allow update: if adminOf('main') || headOf('main') || qualityOf('main');
+      allow delete: if adminOf('main');
+    }
+    // ----- v40: policies and SOPs; staff may only add their own signature for the current version
+    match /pol/{id} {
+      allow read: if memberOf('main');
+      allow create, delete: if adminOf('main') || qualityOf('main');
+      allow update: if adminOf('main') || qualityOf('main')
+        || (memberOf('main') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['signs'])
+            && request.resource.data.signs.diff(resource.data.get('signs', {})).affectedKeys().hasOnly([request.auth.uid])
+            && request.resource.data.signs[request.auth.uid].v == resource.data.ver);
+    }
+    // ----- v40: equipment register and breakdown tickets
+    match /equip/{id} {
+      allow read: if memberOf('main');
+      allow write: if adminOf('main') || maintOf('main');
+    }
+    match /tix/{id} {
+      allow read: if memberOf('main');
+      allow create: if memberOf('main') && request.resource.data.by == request.auth.uid && request.resource.data.status == 'open';
+      allow update: if adminOf('main') || maintOf('main');
+      allow delete: if adminOf('main');
+    }
+    // ----- v40: patient feedback, only for the patient's own finished visit
+    match /pfb/{id} {
+      allow read: if adminOf('main') || headOf('main') || qualityOf('main') || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && exists(/databases/$(database)/documents/appt/$(id)) && get(/databases/$(database)/documents/appt/$(id)).data.uid == request.auth.uid && get(/databases/$(database)/documents/appt/$(id)).data.status == 'done'
+        && request.resource.data.stars is int && request.resource.data.stars >= 1 && request.resource.data.stars <= 5
+        && request.resource.data.text is string && request.resource.data.text.size() <= 500;
+      allow update, delete: if adminOf('main');
+    }
     match /trays/{id} {
       allow read, create, update: if adminOf('main') || storeOf('main') || otOf('main');
       allow delete: if adminOf('main');
@@ -197,14 +273,14 @@ service cloud.firestore {
     }
     // ----- v33: admissions and discharge bills. Doctors read only their own patients.
     match /adm/{id} {
-      allow read: if adminOf('main') || receptionOf('main') || nurseOf('main') || headOf('main')
+      allow read: if adminOf('main') || receptionOf('main') || nurseOf('main') || headOf('main') || finOf('main')
         || (empOf('main') && resource.data.get('doc', '') == me().get('staff', '-'));
       allow create, update: if adminOf('main') || receptionOf('main') || nurseOf('main') || headOf('main');
       allow delete: if adminOf('main');
     }
     // ----- v32: front-desk payments (receipts). Nobody edits a receipt; only the admin can delete one.
     match /pay/{id} {
-      allow read: if adminOf('main') || receptionOf('main');
+      allow read: if adminOf('main') || receptionOf('main') || finOf('main');
       allow create: if (adminOf('main') || receptionOf('main')) && request.resource.data.by == request.auth.uid
         && request.resource.data.net is number && request.resource.data.net >= 0;
       allow update: if false;
@@ -276,6 +352,7 @@ service cloud.firestore {
 
       // Mobile numbers: admins only
       match /private/{docId} {
+        allow read, write: if docId == 'pay' && finOf(h);
         allow read, write: if adminOf(h);
       }
 
@@ -315,7 +392,9 @@ service cloud.firestore {
         allow read: if adminOf(h);
         allow create: if (active() || isSuper()) && request.resource.data.uid == request.auth.uid
           && request.resource.data.at is number;
-        allow update, delete: if false;
+        allow update: if false;
+        // v40: retention — admins may delete entries older than one year, never newer
+        allow delete: if adminOf(h) && resource.data.at < request.time.toMillis() - 31536000000;
       }
       // ----- v14: availability, leave, jobs, applications, patient booking
       match /avail/{staffId} {
@@ -394,6 +473,74 @@ service cloud.firestore {
           && request.resource.data.witness == request.auth.uid;
         allow delete: if false;
       }
+      // ----- v39: shift swap board (doctors offer, colleagues take, admin approves)
+      match /swapb/{id} {
+        allow read: if memberOf(h);
+        allow create: if empOf(h) && request.resource.data.uid == request.auth.uid
+          && request.resource.data.staff == me().staff && request.resource.data.status == 'open';
+        allow update: if adminOf(h)
+          || (empOf(h) && resource.data.status == 'open' && resource.data.uid != request.auth.uid
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','claimBy','claimStaff','claimName','claimDate','claimAt'])
+              && request.resource.data.status == 'claimed' && request.resource.data.claimBy == request.auth.uid
+              && request.resource.data.claimStaff == me().staff)
+          || (signedIn() && resource.data.uid == request.auth.uid && resource.data.status in ['open', 'claimed']
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+              && request.resource.data.status == 'withdrawn');
+        allow delete: if adminOf(h);
+      }
+      // ----- v39: attendance. Time comes from the server; the QR code must be the current one.
+      match /att/{id} {
+        allow read: if adminOf(h) || headOf(h) || hrOf(h) || finOf(h) || (signedIn() && resource.data.uid == request.auth.uid);
+        allow create: if memberOf(h) && id == request.auth.uid + '_' + request.resource.data.date
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.staff == me().get('staff', '')
+          && request.resource.data.in == request.time
+          && !request.resource.data.keys().hasAny(['out'])
+          && clockOk(/databases/$(database)/documents/hospitals/$(h)/private/clock, request.resource.data.code);
+        allow update: if adminOf(h)
+          || (signedIn() && resource.data.uid == request.auth.uid && !resource.data.keys().hasAny(['out'])
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['out', 'code'])
+              && request.resource.data.out == request.time
+              && clockOk(/databases/$(database)/documents/hospitals/$(h)/private/clock, request.resource.data.code));
+        allow delete: if adminOf(h);
+      }
+      // ----- v40: incidents and complaints (initials only, no patient names)
+      match /inc/{id} {
+        allow read: if adminOf(h) || headOf(h) || qualityOf(h) || (signedIn() && resource.data.by == request.auth.uid);
+        allow create: if memberOf(h) && request.resource.data.by == request.auth.uid
+          && request.resource.data.status == 'new' && iniOk(request.resource.data);
+        allow update: if adminOf(h) || headOf(h) || qualityOf(h);
+        allow delete: if adminOf(h);
+      }
+      // ----- v40: policies and SOPs; staff may only add their own signature for the current version
+      match /pol/{id} {
+        allow read: if memberOf(h);
+        allow create, delete: if adminOf(h) || qualityOf(h);
+        allow update: if adminOf(h) || qualityOf(h)
+          || (memberOf(h) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['signs'])
+              && request.resource.data.signs.diff(resource.data.get('signs', {})).affectedKeys().hasOnly([request.auth.uid])
+              && request.resource.data.signs[request.auth.uid].v == resource.data.ver);
+      }
+      // ----- v40: equipment register and breakdown tickets
+      match /equip/{id} {
+        allow read: if memberOf(h);
+        allow write: if adminOf(h) || maintOf(h);
+      }
+      match /tix/{id} {
+        allow read: if memberOf(h);
+        allow create: if memberOf(h) && request.resource.data.by == request.auth.uid && request.resource.data.status == 'open';
+        allow update: if adminOf(h) || maintOf(h);
+        allow delete: if adminOf(h);
+      }
+      // ----- v40: patient feedback, only for the patient's own finished visit
+      match /pfb/{id} {
+        allow read: if adminOf(h) || headOf(h) || qualityOf(h) || (signedIn() && resource.data.uid == request.auth.uid);
+        allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+          && exists(/databases/$(database)/documents/hospitals/$(h)/appt/$(id)) && get(/databases/$(database)/documents/hospitals/$(h)/appt/$(id)).data.uid == request.auth.uid && get(/databases/$(database)/documents/hospitals/$(h)/appt/$(id)).data.status == 'done'
+          && request.resource.data.stars is int && request.resource.data.stars >= 1 && request.resource.data.stars <= 5
+          && request.resource.data.text is string && request.resource.data.text.size() <= 500;
+        allow update, delete: if adminOf(h);
+      }
       match /trays/{id} {
         allow read, create, update: if adminOf(h) || storeOf(h) || otOf(h);
         allow delete: if adminOf(h);
@@ -417,14 +564,14 @@ service cloud.firestore {
       }
       // ----- v33: admissions and discharge bills. Doctors read only their own patients.
       match /adm/{id} {
-        allow read: if adminOf(h) || receptionOf(h) || nurseOf(h) || headOf(h)
+        allow read: if adminOf(h) || receptionOf(h) || nurseOf(h) || headOf(h) || finOf(h)
           || (empOf(h) && resource.data.get('doc', '') == me().get('staff', '-'));
         allow create, update: if adminOf(h) || receptionOf(h) || nurseOf(h) || headOf(h);
         allow delete: if adminOf(h);
       }
       // ----- v32: front-desk payments (receipts). Nobody edits a receipt; only the admin can delete one.
       match /pay/{id} {
-        allow read: if adminOf(h) || receptionOf(h);
+        allow read: if adminOf(h) || receptionOf(h) || finOf(h);
         allow create: if (adminOf(h) || receptionOf(h)) && request.resource.data.by == request.auth.uid
           && request.resource.data.net is number && request.resource.data.net >= 0;
         allow update: if false;

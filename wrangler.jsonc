@@ -1,0 +1,11 @@
+{
+  // Cloudflare Worker settings for the roster site (read by "npx wrangler deploy").
+  "name": "duty-roster",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  }
+}

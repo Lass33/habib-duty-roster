@@ -133,6 +133,8 @@ service cloud.firestore {
     match /queue/{day} {
       allow read: if true;
       allow write: if adminOf('main') || receptionOf('main');
+      allow create: if signedIn() && request.resource.data.n == 1 && request.resource.data.keys().hasOnly(['n', 'date']);
+      allow update: if signedIn() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['n']) && request.resource.data.n == resource.data.get('n', 0) + 1;
     }
     match /stats/{ym} {
       allow read: if adminOf('main');
@@ -258,6 +260,26 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['msg', 'src', 'view', 'role', 'v', 'ua', 'uid', 'at']);
       allow update: if false;
     }
+    // ----- v45: shift handover (initials only), announcements, reception check-in code
+    match /ho/{id} {
+      allow read: if adminOf('main') || headOf('main') || empOf('main') || nurseOf('main');
+      allow create: if (adminOf('main') || headOf('main') || empOf('main') || nurseOf('main')) && request.resource.data.from == request.auth.uid
+        && !request.resource.data.keys().hasAny(['name', 'patient', 'nid', 'phone']) && request.resource.data.items.size() <= 40;
+      allow update: if adminOf('main') || ((headOf('main') || empOf('main') || nurseOf('main'))
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ack'])
+        && request.resource.data.ack.diff(resource.data.get('ack', {})).affectedKeys().hasOnly([request.auth.uid]));
+      allow delete: if adminOf('main');
+    }
+    match /ann/{id} {
+      allow read: if memberOf('main');
+      allow create, delete: if adminOf('main') || headOf('main') || qualityOf('main');
+      allow update: if adminOf('main') || headOf('main') || qualityOf('main')
+        || (memberOf('main') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reads'])
+            && request.resource.data.reads.diff(resource.data.get('reads', {})).affectedKeys().hasOnly([request.auth.uid]));
+    }
+    match /kiosk/{id} {
+      allow read, write: if adminOf('main') || receptionOf('main');
+    }
     match /trays/{id} {
       allow read, create, update: if adminOf('main') || storeOf('main') || otOf('main');
       allow delete: if adminOf('main');
@@ -333,6 +355,13 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/pub/info).data.get('booking', false) == true
         && id == request.resource.data.staff + '_' + request.resource.data.date + '_' + request.resource.data.time
         && ((request.resource.data.status == 'booked' && get(/databases/$(database)/documents/pub/info).data.get('approve', false) != true) || (request.resource.data.status == 'requested' && get(/databases/$(database)/documents/pub/info).data.get('approve', false) == true) || adminOf('main') || receptionOf('main')) && request.resource.data.startTs > request.time;
+      // v45: a patient checks themself in with the reception QR code on the day of the visit
+      allow update: if signedIn() && resource.data.uid == request.auth.uid && resource.data.status == 'booked'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'token', 'checkedAt', 'selfIn', 'code'])
+        && request.resource.data.status == 'checked'
+        && clockOk(/databases/$(database)/documents/kiosk/desk, request.resource.data.code)
+        && resource.data.startTs > request.time - duration.value(12, 'h') && resource.data.startTs < request.time + duration.value(12, 'h')
+        && getAfter(/databases/$(database)/documents/queue/$(resource.data.date)).data.n == request.resource.data.token;
       allow update: if (signedIn() && resource.data.uid == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['payId', 'payAt'])) || adminOf('main') || receptionOf('main') || (empOf('main') && me().get('staff', '') == resource.data.staff)
         || (headOf('main') && (headPerm(mainCfg(), 'booking') || headPerm(mainCfg(), 'leave')));
@@ -343,6 +372,7 @@ service cloud.firestore {
         allow read: if adminOf('main') || receptionOf('main') || (signedIn() && get(/databases/$(database)/documents/appt/$(id)).data.uid == request.auth.uid)
           || (empOf('main') && me().get('staff', '') == get(/databases/$(database)/documents/appt/$(id)).data.staff) || (headOf('main') && headPerm(mainCfg(), 'booking'));
         allow create: if adminOf('main') || receptionOf('main') || signedIn() && getAfter(/databases/$(database)/documents/appt/$(id)).data.uid == request.auth.uid && request.resource.data.uid == request.auth.uid;
+        allow update: if signedIn() && get(/databases/$(database)/documents/appt/$(id)).data.uid == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pre']);
         allow delete: if adminOf('main') || receptionOf('main') || (signedIn() && get(/databases/$(database)/documents/appt/$(id)).data.uid == request.auth.uid)
           || (empOf('main') && me().get('staff', '') == get(/databases/$(database)/documents/appt/$(id)).data.staff);
       }
@@ -432,6 +462,8 @@ service cloud.firestore {
       match /queue/{day} {
         allow read: if true;
         allow write: if adminOf(h) || receptionOf(h);
+        allow create: if signedIn() && request.resource.data.n == 1 && request.resource.data.keys().hasOnly(['n', 'date']);
+        allow update: if signedIn() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['n']) && request.resource.data.n == resource.data.get('n', 0) + 1;
       }
       match /stats/{ym} {
         allow read: if adminOf(h);
@@ -557,6 +589,26 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['msg', 'src', 'view', 'role', 'v', 'ua', 'uid', 'at']);
         allow update: if false;
       }
+      // ----- v45: shift handover (initials only), announcements, reception check-in code
+      match /ho/{id} {
+        allow read: if adminOf(h) || headOf(h) || empOf(h) || nurseOf(h);
+        allow create: if (adminOf(h) || headOf(h) || empOf(h) || nurseOf(h)) && request.resource.data.from == request.auth.uid
+          && !request.resource.data.keys().hasAny(['name', 'patient', 'nid', 'phone']) && request.resource.data.items.size() <= 40;
+        allow update: if adminOf(h) || ((headOf(h) || empOf(h) || nurseOf(h))
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ack'])
+          && request.resource.data.ack.diff(resource.data.get('ack', {})).affectedKeys().hasOnly([request.auth.uid]));
+        allow delete: if adminOf(h);
+      }
+      match /ann/{id} {
+        allow read: if memberOf(h);
+        allow create, delete: if adminOf(h) || headOf(h) || qualityOf(h);
+        allow update: if adminOf(h) || headOf(h) || qualityOf(h)
+          || (memberOf(h) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reads'])
+              && request.resource.data.reads.diff(resource.data.get('reads', {})).affectedKeys().hasOnly([request.auth.uid]));
+      }
+      match /kiosk/{id} {
+        allow read, write: if adminOf(h) || receptionOf(h);
+      }
       match /trays/{id} {
         allow read, create, update: if adminOf(h) || storeOf(h) || otOf(h);
         allow delete: if adminOf(h);
@@ -632,6 +684,13 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/hospitals/$(h)/pub/info).data.get('booking', false) == true
           && id == request.resource.data.staff + '_' + request.resource.data.date + '_' + request.resource.data.time
           && ((request.resource.data.status == 'booked' && get(/databases/$(database)/documents/hospitals/$(h)/pub/info).data.get('approve', false) != true) || (request.resource.data.status == 'requested' && get(/databases/$(database)/documents/hospitals/$(h)/pub/info).data.get('approve', false) == true) || adminOf(h) || receptionOf(h)) && request.resource.data.startTs > request.time;
+        // v45: a patient checks themself in with the reception QR code on the day of the visit
+        allow update: if signedIn() && resource.data.uid == request.auth.uid && resource.data.status == 'booked'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'token', 'checkedAt', 'selfIn', 'code'])
+          && request.resource.data.status == 'checked'
+          && clockOk(/databases/$(database)/documents/hospitals/$(h)/kiosk/desk, request.resource.data.code)
+          && resource.data.startTs > request.time - duration.value(12, 'h') && resource.data.startTs < request.time + duration.value(12, 'h')
+          && getAfter(/databases/$(database)/documents/hospitals/$(h)/queue/$(resource.data.date)).data.n == request.resource.data.token;
         allow update: if (signedIn() && resource.data.uid == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['payId', 'payAt'])) || adminOf(h) || receptionOf(h) || (empOf(h) && me().get('staff', '') == resource.data.staff)
           || (headOf(h) && (headPerm(hospCfg(h), 'booking') || headPerm(hospCfg(h), 'leave')));
@@ -642,6 +701,7 @@ service cloud.firestore {
           allow read: if adminOf(h) || receptionOf(h) || (signedIn() && get(/databases/$(database)/documents/hospitals/$(h)/appt/$(id)).data.uid == request.auth.uid)
             || (empOf(h) && me().get('staff', '') == get(/databases/$(database)/documents/hospitals/$(h)/appt/$(id)).data.staff) || (headOf(h) && headPerm(hospCfg(h), 'booking'));
           allow create: if adminOf(h) || receptionOf(h) || signedIn() && getAfter(/databases/$(database)/documents/hospitals/$(h)/appt/$(id)).data.uid == request.auth.uid && request.resource.data.uid == request.auth.uid;
+          allow update: if signedIn() && get(/databases/$(database)/documents/hospitals/$(h)/appt/$(id)).data.uid == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pre']);
           allow delete: if adminOf(h) || receptionOf(h) || (signedIn() && get(/databases/$(database)/documents/hospitals/$(h)/appt/$(id)).data.uid == request.auth.uid)
             || (empOf(h) && me().get('staff', '') == get(/databases/$(database)/documents/hospitals/$(h)/appt/$(id)).data.staff);
         }

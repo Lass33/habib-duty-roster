@@ -13,4 +13,4 @@ v42 setup (one-time)
      cd tools/rules-test
      npm install
      npm test
-   It checks 56 rules, role by role, on Google's own test database. No real data is touched.
+   It checks 73 rules, role by role, on Google's own test database. No real data is touched.

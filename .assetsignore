@@ -1,3 +1,4 @@
+# Files that are NOT published as part of the website
 worker.js
 wrangler.jsonc
 .assetsignore
@@ -6,6 +7,5 @@ tools
 .github
 rules-test.mjs
 SETUP-v42.txt
-SETUP-v45.txt
 *.zip
 *.md

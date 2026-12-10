@@ -1,14 +1,18 @@
 v45 upload notes
 
-Files to upload to the TOP folder of the GitHub repository (one commit):
-  index.html, app-1.js ... app-6.js, product.html, sw.js, firestore.rules, rules-test.mjs, worker.js, wrangler.jsonc
-  (manifest.json and the icons are unchanged)
+Files in the TOP folder of the GitHub repository:
+  index.html, app-1.js ... app-6.js, product.html, sw.js, firestore.rules,
+  rules-test.mjs, worker.js, wrangler.jsonc, .assetsignore,
+  manifest.json, icon-192.png, icon-512.png
+Workflow file: .github/workflows/rules-test.yml
 
 One-time steps:
-  1. .assetsignore  -> create it in GitHub (Add file -> Create new file), see the list in the chat.
-  2. .github/workflows/rules-test.yml -> replace its text with the new rules-test.yml (now reads rules-test.mjs).
-  3. Publish firestore.rules in the Firebase console.
-  4. Moyasar online payments: Cloudflare -> duty-roster -> Settings -> Variables and Secrets -> MOYASAR_SECRET (Secret).
+  1. Publish firestore.rules in the Firebase console (Firestore Database -> Rules -> Publish).
+  2. Moyasar online payments: Cloudflare -> duty-roster -> Settings -> Variables and Secrets -> MOYASAR_SECRET (Secret).
+  3. No "functions" folder: worker.js does the payment check now.
 
-The app code is now split into app-1.js ... app-6.js. Always upload index.html together with ALL six app files:
+The app code is split into app-1.js ... app-6.js. Always upload index.html together with ALL six app files:
 index.html lists the exact versions it needs.
+
+Cloudflare deploy command: npx wrangler deploy --config wrangler.jsonc
+Rules test: GitHub -> Actions -> "Database rules test" (should say 73 passed, 0 failed).

@@ -1,6 +1,6 @@
 // Service worker: lets the site install as a phone app and open without internet.
 // Network first (always the newest version when online), saved copy when offline.
-const CACHE = 'roster-v41';
+const CACHE = 'roster-v44';
 const SHELL = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

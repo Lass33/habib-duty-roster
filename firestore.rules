@@ -250,6 +250,14 @@ service cloud.firestore {
         && request.resource.data.text is string && request.resource.data.text.size() <= 500;
       allow update, delete: if adminOf('main');
     }
+    // ----- v42: error reports. Signed-in users add short error texts (no patient data); only admins read or clear them.
+    match /errs/{id} {
+      allow read, delete: if adminOf('main');
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.msg is string && request.resource.data.msg.size() <= 300
+        && request.resource.data.keys().hasOnly(['msg', 'src', 'view', 'role', 'v', 'ua', 'uid', 'at']);
+      allow update: if false;
+    }
     match /trays/{id} {
       allow read, create, update: if adminOf('main') || storeOf('main') || otOf('main');
       allow delete: if adminOf('main');
@@ -541,6 +549,14 @@ service cloud.firestore {
           && request.resource.data.text is string && request.resource.data.text.size() <= 500;
         allow update, delete: if adminOf(h);
       }
+      // ----- v42: error reports. Signed-in users add short error texts (no patient data); only admins read or clear them.
+      match /errs/{id} {
+        allow read, delete: if adminOf(h);
+        allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+          && request.resource.data.msg is string && request.resource.data.msg.size() <= 300
+          && request.resource.data.keys().hasOnly(['msg', 'src', 'view', 'role', 'v', 'ua', 'uid', 'at']);
+        allow update: if false;
+      }
       match /trays/{id} {
         allow read, create, update: if adminOf(h) || storeOf(h) || otOf(h);
         allow delete: if adminOf(h);
@@ -633,6 +649,15 @@ service cloud.firestore {
     }
 
     // The super admin. The first main-hospital admin to open v13 becomes the owner.
+    // ----- v44: free-trial requests. A new user files their own request; only the super admin reads all and decides.
+    match /trials/{uid} {
+      allow read: if isSuper() || (signedIn() && request.auth.uid == uid);
+      allow create: if signedIn() && request.auth.uid == uid && request.resource.data.uid == uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.keys().hasOnly(['hosp', 'city', 'beds', 'name', 'job', 'phone', 'email', 'status', 'at', 'uid'])
+        && request.resource.data.hosp is string && request.resource.data.hosp.size() <= 80;
+      allow update, delete: if isSuper();
+    }
     match /meta/owner {
       allow read: if signedIn();
       allow create: if active() && me().role == 'admin' && myHosp() == 'main'

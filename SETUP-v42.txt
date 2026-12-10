@@ -1,0 +1,16 @@
+v42 setup (one-time)
+
+1. Publish firestore.rules in Firebase console → Firestore → Rules.
+
+2. Nightly backups (recommended). Needs the Blaze (pay-as-you-go) plan; you pay only for backup storage.
+   Firebase console → Firestore → Disaster recovery → Edit → tick "Daily", retention 14 weeks → Save.
+   Or with the Firebase CLI:
+     firebase firestore:backups:schedules:create --project hmg-roster --database "(default)" --recurrence DAILY --retention 14w
+   Backups stay in the same Google location as your database. To restore, use Disaster recovery → Restore (it creates a new database).
+   The in-app "Backup and restore" page is still useful for a copy you keep yourself.
+
+3. Database rules test (optional, on any computer with Node.js 18+ and Java 11+):
+     cd tools/rules-test
+     npm install
+     npm test
+   It checks 56 rules, role by role, on Google's own test database. No real data is touched.

@@ -1,4 +1,5 @@
 rules_version = '2';
+// v47: support services role; housekeeping, transport, meals, waste, linen, file tracking, visitors, emergency codes, ID cards, price list, doctor fees, payroll.
 // Duty roster security rules (v37): adds controlled-drug second confirmation (ctrl) and sterile trays (trays).
 // v35: adds doctor photos (photos), readable by anyone for the public page.
 // v34: adds patient messages (msg).
@@ -37,8 +38,19 @@ service cloud.firestore {
     function buyerOf(h) { return adminOf(h) || storeOf(h) || headOf(h) || maintOf(h); }
     function memberOf(h) { return isSuper() || (active() && inH(h)); }
     function nurseOf(h) { return active() && me().role == 'nurse' && inH(h); }
+    // v47: support services (housekeeping, porters, kitchen, laundry) and who may use each operations page
+    function supportOf(h) { return active() && me().role == 'support' && inH(h); }
+    function staffOf(h) { return isSuper() || (active() && inH(h) && me().role != 'viewer'); }
+    function hkOf(h) { return adminOf(h) || headOf(h) || nurseOf(h) || maintOf(h) || supportOf(h); }
+    function trOf(h) { return adminOf(h) || headOf(h) || empOf(h) || nurseOf(h) || receptionOf(h) || supportOf(h); }
+    function dietOf(h) { return adminOf(h) || headOf(h) || nurseOf(h) || supportOf(h); }
+    function wasteOf(h) { return adminOf(h) || headOf(h) || nurseOf(h) || maintOf(h) || supportOf(h) || qualityOf(h); }
+    function linenOf(h) { return adminOf(h) || headOf(h) || nurseOf(h) || supportOf(h); }
+    function mrfOf(h) { return adminOf(h) || headOf(h) || empOf(h) || nurseOf(h) || receptionOf(h); }
+    function visOf(h) { return adminOf(h) || receptionOf(h) || nurseOf(h) || headOf(h); }
+    function noNames(d) { return !d.keys().hasAny(['name', 'patient', 'nid', 'phone', 'diagnosis']); }
     function erOf(h) { return adminOf(h) || headOf(h) || empOf(h) || nurseOf(h) || receptionOf(h); }
-    function bedOf(h) { return adminOf(h) || headOf(h) || empOf(h) || nurseOf(h) || maintOf(h); }
+    function bedOf(h) { return adminOf(h) || headOf(h) || empOf(h) || nurseOf(h) || maintOf(h) || supportOf(h); }
     function otOf(h) { return adminOf(h) || headOf(h) || empOf(h) || nurseOf(h); }
     // Patient fields: initials or file number only, never a name, ID or phone.
     // v39: clock-in code shown on the department screen; valid for ~2 minutes
@@ -280,6 +292,117 @@ service cloud.firestore {
     match /kiosk/{id} {
       allow read, write: if adminOf('main') || receptionOf('main');
     }
+    // ----- v47: operations (housekeeping, transport, meals, waste, linen, file tracking, visitors, emergency codes, ID cards) and money
+    match /hka/{id} {
+      allow read: if hkOf('main');
+      allow write: if adminOf('main') || headOf('main');
+    }
+    match /hkl/{id} {
+      allow read: if hkOf('main');
+      allow create: if hkOf('main') && request.resource.data.by == request.auth.uid;
+      allow update: if false;
+      allow delete: if adminOf('main');
+    }
+    match /tr/{id} {
+      allow read: if trOf('main');
+      allow create: if trOf('main') && request.resource.data.by == request.auth.uid && request.resource.data.status == 'new' && iniOk(request.resource.data);
+      allow update: if ((adminOf('main') || supportOf('main')) && iniOk(request.resource.data))
+        || (signedIn() && resource.data.by == request.auth.uid && resource.data.status == 'new'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) && request.resource.data.status == 'cancel');
+      allow delete: if adminOf('main');
+    }
+    match /diet/{bed} {
+      allow read: if dietOf('main');
+      allow create, update: if (adminOf('main') || headOf('main') || nurseOf('main')) && iniOk(request.resource.data) && request.resource.data.note.size() <= 80;
+      allow delete: if adminOf('main') || headOf('main') || nurseOf('main');
+    }
+    match /dietd/{day} {
+      allow read: if dietOf('main');
+      allow create, update: if dietOf('main') && request.resource.data.keys().hasOnly(['served']);
+    }
+    match /waste/{id} {
+      allow read: if wasteOf('main');
+      allow create: if wasteOf('main') && request.resource.data.by == request.auth.uid && request.resource.data.kg is number;
+      allow update, delete: if adminOf('main');
+    }
+    match /linen/{w} {
+      allow read, update: if linenOf('main');
+      allow create, delete: if adminOf('main') || headOf('main');
+    }
+    match /linenl/{id} {
+      allow read: if linenOf('main');
+      allow create: if linenOf('main') && request.resource.data.by == request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /mrf/{f} {
+      allow read: if mrfOf('main');
+      allow create, update: if mrfOf('main') && noNames(request.resource.data);
+      allow delete: if adminOf('main');
+    }
+    match /vis/{id} {
+      allow read: if visOf('main');
+      allow create: if (adminOf('main') || receptionOf('main')) && request.resource.data.by == request.auth.uid && request.resource.data.id4.size() <= 4;
+      allow update: if adminOf('main') || receptionOf('main');
+      allow delete: if adminOf('main');
+    }
+    match /codes/{id} {
+      allow read: if memberOf('main');
+      allow create: if staffOf('main') && request.resource.data.by == request.auth.uid && request.resource.data.status == 'active';
+      allow update: if adminOf('main') || headOf('main') || nurseOf('main') || (signedIn() && resource.data.by == request.auth.uid)
+        || (staffOf('main') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['resp'])
+            && request.resource.data.resp.diff(resource.data.get('resp', {})).affectedKeys().hasOnly([request.auth.uid]));
+      allow delete: if adminOf('main');
+    }
+    match /badge/{t} {
+      allow read: if true;
+      allow write: if adminOf('main') || hrOf('main');
+    }
+    match /svc/{id} {
+      allow read: if memberOf('main');
+      allow write: if adminOf('main') || finOf('main');
+    }
+    match /dfee/{id} {
+      allow read, write: if adminOf('main') || finOf('main');
+    }
+    match /sal/{id} {
+      allow read: if adminOf('main') || finOf('main') || hrOf('main');
+      allow write: if adminOf('main') || finOf('main');
+    }
+    match /payrun/{ym} {
+      allow read: if adminOf('main') || finOf('main') || hrOf('main');
+      allow write: if adminOf('main') || finOf('main');
+    }
+    match /payslip/{id} {
+      allow read: if adminOf('main') || finOf('main') || hrOf('main') || (memberOf('main') && resource.data.sid == me().get('staff', '-'));
+      allow write: if adminOf('main') || finOf('main');
+    }
+    // ----- v48: compliance checklist (admins and quality officers)
+    match /comp/{fw} {
+      allow read, write: if adminOf('main') || qualityOf('main');
+    }
+    // ----- v49: risk register and internal audits (admins and quality officers)
+    match /risk/{id} {
+      allow read, write: if adminOf('main') || qualityOf('main');
+    }
+    match /aud/{id} {
+      allow read, write: if adminOf('main') || qualityOf('main');
+    }
+    // ----- v49: insurance claims, tracking only (finance and admins). No diagnosis, member or patient-name fields.
+    match /claim/{id} {
+      allow read, delete: if adminOf('main') || finOf('main');
+      allow create, update: if (adminOf('main') || finOf('main')) && noNames(request.resource.data)
+        && !request.resource.data.keys().hasAny(['icd', 'dx', 'member', 'memberId', 'mrn', 'nationalId', 'iqama'])
+        && request.resource.data.file is string && request.resource.data.file.matches('^([A-Z]{1,4}|[A-Z]{0,4}[ -]?[0-9][0-9A-Z/-]{0,15})$') && request.resource.data.amt is number;
+    }
+    match /claimcfg/{id} {
+      allow read: if adminOf('main') || finOf('main');
+      allow write: if adminOf('main');
+    }
+    // ----- v49: FHIR API key (hash only; the server reads it with its own account)
+    match /fhirkey/{id} {
+      allow read, write: if adminOf('main');
+    }
+
     match /trays/{id} {
       allow read, create, update: if adminOf('main') || storeOf('main') || otOf('main');
       allow delete: if adminOf('main');
@@ -609,6 +732,117 @@ service cloud.firestore {
       match /kiosk/{id} {
         allow read, write: if adminOf(h) || receptionOf(h);
       }
+      // ----- v47: operations (housekeeping, transport, meals, waste, linen, file tracking, visitors, emergency codes, ID cards) and money
+      match /hka/{id} {
+        allow read: if hkOf(h);
+        allow write: if adminOf(h) || headOf(h);
+      }
+      match /hkl/{id} {
+        allow read: if hkOf(h);
+        allow create: if hkOf(h) && request.resource.data.by == request.auth.uid;
+        allow update: if false;
+        allow delete: if adminOf(h);
+      }
+      match /tr/{id} {
+        allow read: if trOf(h);
+        allow create: if trOf(h) && request.resource.data.by == request.auth.uid && request.resource.data.status == 'new' && iniOk(request.resource.data);
+        allow update: if ((adminOf(h) || supportOf(h)) && iniOk(request.resource.data))
+          || (signedIn() && resource.data.by == request.auth.uid && resource.data.status == 'new'
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) && request.resource.data.status == 'cancel');
+        allow delete: if adminOf(h);
+      }
+      match /diet/{bed} {
+        allow read: if dietOf(h);
+        allow create, update: if (adminOf(h) || headOf(h) || nurseOf(h)) && iniOk(request.resource.data) && request.resource.data.note.size() <= 80;
+        allow delete: if adminOf(h) || headOf(h) || nurseOf(h);
+      }
+      match /dietd/{day} {
+        allow read: if dietOf(h);
+        allow create, update: if dietOf(h) && request.resource.data.keys().hasOnly(['served']);
+      }
+      match /waste/{id} {
+        allow read: if wasteOf(h);
+        allow create: if wasteOf(h) && request.resource.data.by == request.auth.uid && request.resource.data.kg is number;
+        allow update, delete: if adminOf(h);
+      }
+      match /linen/{w} {
+        allow read, update: if linenOf(h);
+        allow create, delete: if adminOf(h) || headOf(h);
+      }
+      match /linenl/{id} {
+        allow read: if linenOf(h);
+        allow create: if linenOf(h) && request.resource.data.by == request.auth.uid;
+        allow update, delete: if false;
+      }
+      match /mrf/{f} {
+        allow read: if mrfOf(h);
+        allow create, update: if mrfOf(h) && noNames(request.resource.data);
+        allow delete: if adminOf(h);
+      }
+      match /vis/{id} {
+        allow read: if visOf(h);
+        allow create: if (adminOf(h) || receptionOf(h)) && request.resource.data.by == request.auth.uid && request.resource.data.id4.size() <= 4;
+        allow update: if adminOf(h) || receptionOf(h);
+        allow delete: if adminOf(h);
+      }
+      match /codes/{id} {
+        allow read: if memberOf(h);
+        allow create: if staffOf(h) && request.resource.data.by == request.auth.uid && request.resource.data.status == 'active';
+        allow update: if adminOf(h) || headOf(h) || nurseOf(h) || (signedIn() && resource.data.by == request.auth.uid)
+          || (staffOf(h) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['resp'])
+              && request.resource.data.resp.diff(resource.data.get('resp', {})).affectedKeys().hasOnly([request.auth.uid]));
+        allow delete: if adminOf(h);
+      }
+      match /badge/{t} {
+        allow read: if true;
+        allow write: if adminOf(h) || hrOf(h);
+      }
+      match /svc/{id} {
+        allow read: if memberOf(h);
+        allow write: if adminOf(h) || finOf(h);
+      }
+      match /dfee/{id} {
+        allow read, write: if adminOf(h) || finOf(h);
+      }
+      match /sal/{id} {
+        allow read: if adminOf(h) || finOf(h) || hrOf(h);
+        allow write: if adminOf(h) || finOf(h);
+      }
+      match /payrun/{ym} {
+        allow read: if adminOf(h) || finOf(h) || hrOf(h);
+        allow write: if adminOf(h) || finOf(h);
+      }
+      match /payslip/{id} {
+        allow read: if adminOf(h) || finOf(h) || hrOf(h) || (memberOf(h) && resource.data.sid == me().get('staff', '-'));
+        allow write: if adminOf(h) || finOf(h);
+      }
+      // ----- v48: compliance checklist (admins and quality officers)
+      match /comp/{fw} {
+        allow read, write: if adminOf(h) || qualityOf(h);
+      }
+      // ----- v49: risk register and internal audits (admins and quality officers)
+      match /risk/{id} {
+        allow read, write: if adminOf(h) || qualityOf(h);
+      }
+      match /aud/{id} {
+        allow read, write: if adminOf(h) || qualityOf(h);
+      }
+      // ----- v49: insurance claims, tracking only (finance and admins). No diagnosis, member or patient-name fields.
+      match /claim/{id} {
+        allow read, delete: if adminOf(h) || finOf(h);
+        allow create, update: if (adminOf(h) || finOf(h)) && noNames(request.resource.data)
+          && !request.resource.data.keys().hasAny(['icd', 'dx', 'member', 'memberId', 'mrn', 'nationalId', 'iqama'])
+          && request.resource.data.file is string && request.resource.data.file.matches('^([A-Z]{1,4}|[A-Z]{0,4}[ -]?[0-9][0-9A-Z/-]{0,15})$') && request.resource.data.amt is number;
+      }
+      match /claimcfg/{id} {
+        allow read: if adminOf(h) || finOf(h);
+        allow write: if adminOf(h);
+      }
+      // ----- v49: FHIR API key (hash only; the server reads it with its own account)
+      match /fhirkey/{id} {
+        allow read, write: if adminOf(h);
+      }
+
       match /trays/{id} {
         allow read, create, update: if adminOf(h) || storeOf(h) || otOf(h);
         allow delete: if adminOf(h);

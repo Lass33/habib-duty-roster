@@ -1,20 +1,14 @@
 {
- "name": "Doctors Duty Roster",
- "short_name": "Roster",
+ "name": "Lass",
+ "short_name": "Lass",
+ "description": "Hospital operations, in one place",
  "start_url": ".",
  "display": "standalone",
- "background_color": "#ffffff",
- "theme_color": "#1a7f9c",
+ "background_color": "#05070B",
+ "theme_color": "#05070B",
  "icons": [
-  {
-   "src": "icon-192.png",
-   "sizes": "192x192",
-   "type": "image/png"
-  },
-  {
-   "src": "icon-512.png",
-   "sizes": "512x512",
-   "type": "image/png"
-  }
+  { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+  { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+  { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
  ]
 }

@@ -1,0 +1,58 @@
+v50: Lass brand, new look, and desktop / Android / iPhone apps
+
+WHAT IS NEW
+1. Lass brand outside hospitals: sign-in page, tab title, icons, sales site (product.html).
+   Inside a hospital (after sign-in, public roster, patient portal) you still see that hospital's
+   own name, logo and colour, as set in Hospital setup. New hospitals with no logo show the Lass icon.
+2. New look (Doc & Co style, Lass cyan + navy): pill buttons, rounded search bar with soft shadow,
+   side menu with a cyan marker on the open page, soft cards, page titles with a small section label
+   and the last word in cyan. Main buttons now show in the hospital colour again (an old style rule
+   was making them white).
+3. Apps for Windows, Mac, Android and iPhone/iPad. They open your live website, so whatever you
+   upload to the website shows in the apps straight away. You only rebuild the apps to change the
+   app icon, name or address.
+
+STEP 1 - UPLOAD THE WEBSITE (same as always)
+- GitHub -> Add file -> Upload files -> drag in everything from this zip -> Commit.
+  (No Firebase rules change this time.)
+
+STEP 2 - ADD THE APP BUILDER (one time)
+- GitHub -> Add file -> Create new file. Name it exactly:  .github/workflows/apps.yml
+- Open PASTE-apps-workflow.txt from this zip, copy everything, paste, Commit.
+
+STEP 3 - TELL THE APPS YOUR WEBSITE ADDRESS (one time)
+- In GitHub open apps.json -> pencil (edit). Replace https://PUT-YOUR-SITE-ADDRESS-HERE with your
+  live address, for example https://duty-roster.yourname.workers.dev
+  (Cloudflare -> Workers & Pages -> duty-roster -> the address under "Domains & Routes").
+- Commit. This starts the build by itself (about 15-25 minutes).
+
+STEP 4 - DOWNLOAD THE APPS
+- GitHub -> Actions -> "Build apps" -> the newest run -> scroll to "Artifacts":
+  Lass-desktop-Windows  (installer .exe)
+  Lass-desktop-Mac      (.dmg, works on Intel and Apple-chip Macs)
+  Lass-Android          (Lass-android-test.apk)
+  Lass-iOS              (simulator build + Xcode project)
+
+INSTALLING WITHOUT STORE ACCOUNTS (for testing)
+- Windows: Windows may say "Windows protected your PC" -> More info -> Run anyway.
+  (This goes away once the app is signed with a code-signing certificate.)
+- Mac: right-click the app -> Open -> Open. (Goes away with an Apple developer account.)
+- Android: send the .apk to the phone, open it, allow "Install unknown apps" when asked.
+- iPhone/iPad: Apple does not allow installing on a real iPhone without an Apple developer
+  account ($99/year). The build proves the iPhone app works; it can be opened in Apple's iPhone
+  simulator on a Mac. When you have the account, tell me and I will add the signing step and the
+  App Store / TestFlight upload.
+
+LATER: GOOGLE PLAY
+- After you open a Google Play developer account ($25 once), tell me and I will make the signing
+  key with you. It is saved in GitHub -> Settings -> Secrets (ANDROID_KEYSTORE_BASE64,
+  ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD) and the same build then also
+  makes Lass-google-play.aab for the Play Console.
+
+GOOD TO KNOW
+- The desktop app keeps you signed in, opens outside links in your normal browser, and shows a
+  "No internet" page with a Try again button when offline.
+- In the phone apps, phone alerts (push) and saving CSV/PDF files need small native add-ons. The
+  website still works inside the apps; these two are the next step.
+- Apple sometimes rejects apps that only show a website. Adding native phone alerts (above)
+  normally answers that review.

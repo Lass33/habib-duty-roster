@@ -1,0 +1,135 @@
+# Builds the Lass apps. Each app opens your live website (the "url" in apps.json),
+# so website updates show in the apps straight away. Rebuild the apps only when
+# apps.json, lass-desktop.js or the app icon changes, or when you want a new app version.
+# Run it by hand: GitHub -> Actions -> "Build apps" -> Run workflow.
+name: Build apps
+on:
+  workflow_dispatch:
+  push:
+    paths: ['apps.json', 'lass-desktop.js', 'app-store-icon-1024.png', '.github/workflows/apps.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      ok: ${{ steps.c.outputs.ok }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: c
+        run: |
+          node -e "
+            const c=require('./apps.json');
+            if(!/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(\/|$)/i.test(c.url)||/PUT-YOUR/.test(c.url)){console.log('::error::Open apps.json and put your website address in \"url\" (it must start with https://).');process.exit(1)}
+            if(!/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){2,}$/.test(c.appId)){console.log('::error::appId in apps.json must look like app.lass.hospital');process.exit(1)}
+            console.log('Apps will open',c.url);"
+          echo "ok=1" >> "$GITHUB_OUTPUT"
+
+  desktop:
+    needs: check
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Prepare desktop app
+        shell: bash
+        run: |
+          mkdir desk && cp lass-desktop.js desk/main.js && cp apps.json desk/ && cp app-store-icon-1024.png desk/icon.png
+          cd desk && node -e "
+            const c=require('./apps.json'),fs=require('fs');
+            fs.writeFileSync('package.json',JSON.stringify({name:'lass-desktop',productName:c.name,version:c.version,description:'Hospital operations, in one place',author:'Lass',main:'main.js',
+              build:{appId:c.appId,productName:c.name,files:['main.js','apps.json','icon.png'],icon:'icon.png',artifactName:'Lass-\${version}-\${os}-\${arch}.\${ext}',
+                win:{target:[{target:'nsis',arch:['x64']}]},nsis:{oneClick:false,allowToChangeInstallationDirectory:true,createDesktopShortcut:true,shortcutName:c.name},
+                mac:{target:[{target:'dmg',arch:['universal']}],category:'public.app-category.medical',identity:null}}},null,1))"
+          npm install --no-audit --no-fund --save-dev electron@33 electron-builder@25
+      - name: Build
+        shell: bash
+        working-directory: desk
+        run: npx electron-builder --publish never ${{ matrix.os == 'windows-latest' && '--win' || '--mac' }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Lass-desktop-${{ matrix.os == 'windows-latest' && 'Windows' || 'Mac' }}
+          path: |
+            desk/dist/*.exe
+            desk/dist/*.dmg
+
+  android:
+    needs: check
+    runs-on: ubuntu-latest
+    env:
+      KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Make the Android project
+        run: |
+          mkdir cap && cp apps.json cap/ && cd cap
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npm install --no-audit --no-fund --save-dev @capacitor/assets@3
+          node ../cap-setup.js
+          npx cap add android
+          npx capacitor-assets generate --android --iconBackgroundColor '#05070B' --iconBackgroundColorDark '#05070B' --splashBackgroundColor '#05070B' --splashBackgroundColorDark '#05070B'
+          V=$(node -p "require('./apps.json').version"); N=$(node -p "Math.floor(Date.now()/60000)%2000000000")
+          sed -i "s/versionName \"[^\"]*\"/versionName \"$V\"/; s/versionCode [0-9]*/versionCode $N/" android/app/build.gradle
+          npx cap sync android
+      - name: Build test app (APK you can install directly)
+        working-directory: cap/android
+        run: ./gradlew --no-daemon assembleDebug && cp app/build/outputs/apk/debug/app-debug.apk ../../Lass-android-test.apk
+      - name: Build Google Play app (only when the signing key is saved in GitHub secrets)
+        if: ${{ env.KS != '' }}
+        env:
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        working-directory: cap/android
+        run: |
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/lass.jks"
+          ./gradlew --no-daemon bundleRelease -Pandroid.injected.signing.store.file="$RUNNER_TEMP/lass.jks" -Pandroid.injected.signing.store.password="$KS_PASS" -Pandroid.injected.signing.key.alias="$KEY_ALIAS" -Pandroid.injected.signing.key.password="$KEY_PASS"
+          cp app/build/outputs/bundle/release/app-release.aab ../../Lass-google-play.aab
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Lass-Android
+          path: |
+            Lass-android-test.apk
+            Lass-google-play.aab
+          if-no-files-found: warn
+
+  ios:
+    needs: check
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Make the iPhone / iPad project
+        run: |
+          mkdir cap && cp apps.json cap/ && cd cap
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund @capacitor/core@6 @capacitor/cli@6 @capacitor/ios@6
+          npm install --no-audit --no-fund --save-dev @capacitor/assets@3
+          node ../cap-setup.js
+          npx cap add ios
+          npx capacitor-assets generate --ios --iconBackgroundColor '#05070B' --splashBackgroundColor '#05070B' --splashBackgroundColorDark '#05070B'
+          npx cap sync ios
+      - name: Check it builds (simulator, no Apple account needed)
+        working-directory: cap/ios/App
+        run: |
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Debug -sdk iphonesimulator -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -n 20
+          cd build/Build/Products/Debug-iphonesimulator && zip -qry "$GITHUB_WORKSPACE/Lass-iOS-simulator.zip" App.app
+      - name: Pack the Xcode project (for the App Store later)
+        run: cd cap && zip -qry "$GITHUB_WORKSPACE/Lass-iOS-Xcode-project.zip" ios apps.json capacitor.config.json package.json -x "ios/App/build/*" "ios/App/Pods/*"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Lass-iOS
+          path: |
+            Lass-iOS-simulator.zip
+            Lass-iOS-Xcode-project.zip

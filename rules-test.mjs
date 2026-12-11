@@ -12,7 +12,7 @@ const U = {
   nurse: { role: 'nurse', name: 'Nurse', hosp: 'main' }, rec: { role: 'reception', name: 'Rec', hosp: 'main' },
   head: { role: 'head', name: 'Head', hosp: 'main' }, store: { role: 'store', name: 'Store', hosp: 'main' }, pharm: { role: 'pharm', name: 'Pharm', hosp: 'main' },
   maint: { role: 'maint', name: 'Maint', hosp: 'main' }, quality: { role: 'quality', name: 'Qual', hosp: 'main' }, fin: { role: 'fin', name: 'Fin', hosp: 'main' },
-  hr: { role: 'hr', name: 'HR', hosp: 'main' }, other: { role: 'admin', name: 'Other admin', hosp: 'h2' }, paused: { role: 'employee', name: 'Paused', staff: 's3', hosp: 'main', disabled: true },
+  hr: { role: 'hr', name: 'HR', hosp: 'main' }, sup: { role: 'support', name: 'Support', hosp: 'main' }, vw: { role: 'viewer', name: 'Viewer', hosp: 'main' }, other: { role: 'admin', name: 'Other admin', hosp: 'h2' }, paused: { role: 'employee', name: 'Paused', staff: 's3', hosp: 'main', disabled: true },
 };
 const now = Date.now(), old = now - 400 * 864e5;
 await env.withSecurityRulesDisabled(async c => {
@@ -41,6 +41,14 @@ await env.withSecurityRulesDisabled(async c => {
   await setDoc(doc(db, 'appt/a3/p/info'), { uid: 'pat1', name: 'Ali', phone: '055' });
   await setDoc(doc(db, 'ho/h1'), { from: 'nurse', date: '2026-12-10', items: [{ ini: 'AK' }], ack: {} });
   await setDoc(doc(db, 'ann/n1'), { title: 'Fire drill', reads: {}, at: now });
+  await setDoc(doc(db, 'tr/t1'), { by: 'nurse', status: 'new', ini: 'MS', from: 'ER', to: 'X-ray', at: now });
+  await setDoc(doc(db, 'codes/c1'), { by: 'nurse', code: 'blue', loc: 'Ward 3A', status: 'active', resp: {}, at: now });
+  await setDoc(doc(db, 'badge/tok1'), { sid: 's1', name: 'Dr A', active: true, at: now });
+  await setDoc(doc(db, 'sal/s1'), { basic: 10000, housing: 2500 });
+  await setDoc(doc(db, 'payslip/s1_2026-12'), { sid: 's1', ym: '2026-12', net: 11000 });
+  await setDoc(doc(db, 'payslip/s2_2026-12'), { sid: 's2', ym: '2026-12', net: 9000 });
+  await setDoc(doc(db, 'linen/ward-3a'), { ward: 'Ward 3A', items: {} });
+  await setDoc(doc(db, 'beds/b1'), { ward: 'Ward 3A', name: 'B1', st: 'clean', ini: '', since: now });
 });
 const as = uid => env.authenticatedContext(uid).firestore(), anon = env.unauthenticatedContext().firestore();
 let pass = 0, fail = 0;
@@ -142,6 +150,66 @@ await no('cannot file a request for someone else', setDoc(doc(as('newbie'), 'tri
 await no('cannot approve own request', updateDoc(doc(as('newbie'), 'trials/newbie'), { status: 'approved' }));
 await no('hospital admin cannot read trial requests', getDoc(doc(as('admin'), 'trials/newbie')));
 await no('hospital admin cannot change their plan', setDoc(doc(as('admin'), 'hospitals/main'), { plan: { status: 'active' } }, { merge: true }));
+
+console.log('\nv47 operations');
+await ok('support staff marks a bed clean and ready', updateDoc(doc(as('sup'), 'beds/b1'), { st: 'free', ini: '', since: null }));
+await ok('nurse logs a cleaning round', addDoc(collection(as('nurse'), 'hkl'), { kind: 'round', area: 'a1', by: 'nurse', at: now }));
+await no('receptionist cannot see housekeeping', getDoc(doc(as('rec'), 'hkl/x')));
+await no('nurse cannot add cleaning areas', addDoc(collection(as('nurse'), 'hka'), { name: 'x' }));
+await ok('nurse asks for a porter (initials only)', addDoc(collection(as('nurse'), 'tr'), { by: 'nurse', status: 'new', ini: 'KH', from: 'ER', to: 'CT', at: now }));
+await no('transport request with a patient name is refused', addDoc(collection(as('nurse'), 'tr'), { by: 'nurse', status: 'new', ini: 'KH', name: 'Khalid', from: 'ER', to: 'CT' }));
+await ok('support accepts the request', updateDoc(doc(as('sup'), 'tr/t1'), { status: 'acc', accBy: 'sup', accAt: now }));
+await no('doctor cannot mark a trip delivered', updateDoc(doc(as('doc1'), 'tr/t1'), { status: 'done' }));
+await ok('nurse sets a meal type', setDoc(doc(as('nurse'), 'diet/b1'), { bed: 'b1', bedName: 'Ward 3A · B1', ward: 'Ward 3A', ini: 'KH', type: 'diab', note: '', by: 'nurse', at: now }));
+await no('kitchen cannot change the meal type', setDoc(doc(as('sup'), 'diet/b1'), { bed: 'b1', ini: 'KH', type: 'normal', note: '' }));
+await ok('kitchen ticks a meal served', setDoc(doc(as('sup'), 'dietd/2026-12-11'), { served: { b1_b: now } }, { merge: true }));
+await ok('support logs medical waste', addDoc(collection(as('sup'), 'waste'), { kind: 'log', dept: 'ER', type: 'sharps', kg: 3.5, by: 'sup', at: now }));
+await no('doctor cannot log waste', addDoc(collection(as('doc1'), 'waste'), { kind: 'log', kg: 1, by: 'doc1' }));
+await ok('support updates linen counts', updateDoc(doc(as('sup'), 'linen/ward-3a'), { 'items.sheet': { clean: 10, out: 0, lost: 0, par: 20 } }));
+await ok('reception checks out a paper file', setDoc(doc(as('rec'), 'mrf/F-1'), { fileNo: 'F-1', out: true, holder: 'Dr A', hist: [] }));
+await no('file record with a patient name is refused', setDoc(doc(as('rec'), 'mrf/F-2'), { fileNo: 'F-2', out: false, name: 'Ali' }));
+await ok('reception registers a visitor', addDoc(collection(as('rec'), 'vis'), { name: 'Khalid', id4: '4471', by: 'rec', at: now, outAt: null }));
+await no('nurse cannot register visitors', addDoc(collection(as('nurse'), 'vis'), { name: 'X', id4: '1111', by: 'nurse' }));
+console.log('\nEmergency codes and ID cards');
+await ok('any staff member can call a code', addDoc(collection(as('sup'), 'codes'), { by: 'sup', code: 'red', loc: 'Kitchen', status: 'active', resp: {}, at: now }));
+await no('viewer cannot call a code', addDoc(collection(as('vw'), 'codes'), { by: 'vw', code: 'red', loc: 'x', status: 'active', resp: {} }));
+await ok('doctor marks own response', updateDoc(doc(as('doc1'), 'codes/c1'), { 'resp.doc1': { at: now, name: 'Dr A' } }));
+await no('doctor cannot respond for someone else', updateDoc(doc(as('doc1'), 'codes/c1'), { 'resp.doc2': { at: now } }));
+await no('doctor cannot clear a code they did not call', updateDoc(doc(as('doc1'), 'codes/c1'), { status: 'clear' }));
+await ok('anyone can check a staff ID card', getDoc(doc(anon, 'badge/tok1')));
+await no('doctor cannot make ID cards', setDoc(doc(as('doc1'), 'badge/fake'), { sid: 's1', active: true }));
+await ok('HR prints ID cards', setDoc(doc(as('hr'), 'badge/tok2'), { sid: 's2', active: true }));
+console.log('\nPrice list, doctor fees and payroll');
+await ok('staff can read the price list', getDoc(doc(as('rec'), 'svc/x')));
+await no('reception cannot change prices', addDoc(collection(as('rec'), 'svc'), { name: 'x', cash: 1 }));
+await ok('finance edits prices', addDoc(collection(as('fin'), 'svc'), { name: 'CBC', cash: 80 }));
+await no('doctor cannot read fee rules', getDoc(doc(as('doc1'), 'dfee/_rules')));
+await ok('finance approves doctor fees', setDoc(doc(as('fin'), 'dfee/2026-12'), { status: 'approved', rows: {} }));
+await no('doctor cannot read salaries', getDoc(doc(as('doc1'), 'sal/s1')));
+await ok('HR reads salaries', getDoc(doc(as('hr'), 'sal/s1')));
+await no('HR cannot change salaries', setDoc(doc(as('hr'), 'sal/s1'), { basic: 1 }));
+await ok('doctor reads own payslip', getDoc(doc(as('doc1'), 'payslip/s1_2026-12')));
+await no('doctor cannot read a colleague\'s payslip', getDoc(doc(as('doc1'), 'payslip/s2_2026-12')));
+await no('doctor cannot write a payslip', setDoc(doc(as('doc1'), 'payslip/s1_2026-12'), { sid: 's1', net: 99999 }));
+
+console.log('\nCompliance checklist');
+await ok('quality officer updates the checklist', setDoc(doc(as('quality'), 'comp/pdpl'), { items: { p1: { st: 'done' } } }, { merge: true }));
+await no('doctor cannot see the checklist', getDoc(doc(as('doc1'), 'comp/pdpl')));
+
+console.log('\nRisk register, audits, claims, FHIR key');
+await ok('quality officer adds a risk', setDoc(doc(as('quality'), 'risk/r1'), { title: 'Network outage', lik: 3, imp: 4 }));
+await no('doctor cannot read risks', getDoc(doc(as('doc1'), 'risk/r1')));
+await ok('quality officer plans an audit', setDoc(doc(as('quality'), 'aud/a1'), { title: 'ISO 9001 internal audit', find: [] }));
+await ok('finance adds a claim', setDoc(doc(as('fin'), 'claim/c1'), { file: 'AB', amt: 250, st: 'draft' }));
+await no('claim with a diagnosis is refused', setDoc(doc(as('fin'), 'claim/c2'), { file: 'AB', amt: 250, diagnosis: 'x' }));
+await no('claim with an ICD code is refused', setDoc(doc(as('fin'), 'claim/c3'), { file: 'AB', amt: 250, icd: 'J20' }));
+await no('claim with a member number is refused', setDoc(doc(as('fin'), 'claim/c4'), { file: 'AB', amt: 250, member: '123' }));
+await no('claim with a full name as file is refused', setDoc(doc(as('fin'), 'claim/c5'), { file: 'AHMED ALI', amt: 250 }));
+await no('quality officer cannot read claims', getDoc(doc(as('quality'), 'claim/c1')));
+await no('finance cannot change claim settings', setDoc(doc(as('fin'), 'claimcfg/cfg'), { mode: 'live' }));
+await ok('admin changes claim settings', setDoc(doc(as('admin'), 'claimcfg/cfg'), { mode: 'test', ins: [] }));
+await no('finance cannot read the FHIR key', getDoc(doc(as('fin'), 'fhirkey/key')));
+await ok('admin makes a FHIR key', setDoc(doc(as('admin'), 'fhirkey/key'), { hash: 'abc', last4: '1234' }));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 await env.cleanup(); process.exit(fail ? 1 : 0);

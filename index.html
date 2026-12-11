@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Doctors Duty Roster</title>
-<meta name="theme-color" content="#1a7f9c"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="preconnect" href="https://firestore.googleapis.com" crossorigin><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js"><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
-<link rel="preload" href="app-1.js?v=59175c572b" as="fetch" crossorigin="anonymous"><link rel="preload" href="app-2.js?v=3e6a9a55d3" as="fetch" crossorigin="anonymous"><link rel="preload" href="app-3.js?v=83892970ba" as="fetch" crossorigin="anonymous"><link rel="preload" href="app-4.js?v=f73bb00e3c" as="fetch" crossorigin="anonymous"><link rel="preload" href="app-5.js?v=9880dc17ac" as="fetch" crossorigin="anonymous"><link rel="preload" href="app-6.js?v=45d8badef2" as="fetch" crossorigin="anonymous">
-<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;700&display=swap">
+<title>Lass</title>
+<meta name="theme-color" content="#05070B"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="preconnect" href="https://firestore.googleapis.com" crossorigin><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js"><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
+<link rel="preload" href="app-1.js?v=a04a38fc1b" as="fetch" crossorigin="anonymous"><link rel="preload" href="app-2.js?v=6c19c5a5f1" as="fetch" crossorigin="anonymous"><link rel="preload" href="app-3.js?v=eff50cd19f" as="fetch" crossorigin="anonymous"><link rel="preload" href="app-4.js?v=3f5788b031" as="fetch" crossorigin="anonymous"><link rel="preload" href="app-5.js?v=edc8987378" as="fetch" crossorigin="anonymous"><link rel="preload" href="app-6.js?v=23060033a0" as="fetch" crossorigin="anonymous">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" href="lass-favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Oswald:wght@500;700&display=swap">
 <style id="css">
 /* VOICE: Al Habib house style, calm working grid, crisp controls
    IDEA: the printed monthly duty roster pinned in the ER office
@@ -599,6 +599,38 @@ td.fhi,span.fhi{background:color-mix(in srgb,#DC2626 14%,transparent);font-weigh
 .tvgrid{display:grid;grid-template-columns:1.2fr 1fr;gap:24px;flex:1}.tvnow{background:#111C33;border-radius:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px}.tvnow small{font-size:28px;opacity:.8}.tvnow .qnum{font-size:min(28vh,220px);font-weight:800;line-height:1}.tvnow.on .qnum{color:#38BDF8}.tvnow .qdoc{font-size:36px}.tvroom{font-size:32px;margin-top:8px}
 .tvdocs{display:flex;flex-direction:column;gap:12px}.tvd{display:flex;justify-content:space-between;align-items:center;background:#111C33;border-radius:16px;padding:16px 22px;font-size:26px}.tvd b{font-size:48px;color:#38BDF8}
 @media(max-width:800px){.hor{grid-template-columns:1fr 1fr}.tvgrid{grid-template-columns:1fr}}
+
+/* v46 */
+.v46st{text-align:center;margin-top:10px}.v46st a{color:#16A34A;text-decoration:none;font-weight:600}
+#v46pa .amsg{margin:6px 0}.v46sb td.nowrap{white-space:nowrap}.v46sb button{margin:2px 0}
+
+/* v47: forms, contrast, tables, labels, new pages */
+h1,.box h3{text-transform:none!important}
+#ov label:has(>textarea),#ov label:has(>select),#ov label:has(>input:not([type=checkbox]):not([type=radio]):not([type=file])),label.pl{display:grid!important;gap:4px;font-size:13px;color:var(--mut);font-weight:600;width:100%;margin:6px 0}
+#ov label>textarea,#ov label>select,#ov label>input:not([type=checkbox]):not([type=radio]){width:100%;box-sizing:border-box;margin:0}
+#ov .days label,#ov .sw{display:inline-flex!important;width:auto}
+.mfoot,#ov .bar{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;align-items:center;margin-top:14px}.mfoot .danger,#ov .bar .danger{margin-inline-end:auto}
+.kpi small,.kpis small{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.25}
+.wrap,.tvwrap,.scroll{background:linear-gradient(to right,var(--card) 30%,rgba(255,255,255,0)) left/40px 100% no-repeat local,linear-gradient(to left,var(--card) 30%,rgba(255,255,255,0)) right/40px 100% no-repeat local,radial-gradient(farthest-side at 0 50%,rgba(15,23,42,.16),transparent) left/14px 100% no-repeat scroll,radial-gradient(farthest-side at 100% 50%,rgba(15,23,42,.16),transparent) right/14px 100% no-repeat scroll,var(--card)!important}
+.tvwrap,.scroll{overflow-x:auto}
+#toast{cursor:pointer;bottom:calc(76px + env(safe-area-inset-bottom))!important}
+@media(max-width:700px){.fxtop .tsearch{flex:1 0 100%!important}.fxtop .tsearch input{color:var(--ink)!important;padding-right:12px!important}.fxtop .tsearch input::placeholder{color:var(--mut)!important}input#mon,input[type=month]{min-width:10.5em}.tvtab td,.tvtab th{white-space:nowrap}}
+.fxpills{overflow-x:auto;scrollbar-width:none}.fxpills::-webkit-scrollbar{display:none}
+[dir=rtl] .steps4 li i{order:-1}
+.v47bn{margin:0 0 10px}.v47sh{margin:18px 0 8px;font-size:16px}.v47row{padding:6px 0;border-bottom:1px solid var(--line)}
+.v47cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}.v47c{margin:0}.v47c.over{border-inline-start:4px solid #DC2626}.v47c.due{border-inline-start:4px solid #D97706}
+.pill.ok{background:color-mix(in srgb,#16A34A 14%,transparent);color:#166534}.pill.bad{background:color-mix(in srgb,#DC2626 14%,transparent);color:#991B1B}.pill.warn{background:color-mix(in srgb,#D97706 16%,transparent);color:#92400E}
+.kpi.badk b{color:#B91C1C}.kpc.miss span,.miss>span{color:#B91C1C!important}.kpi.warnk b{color:#B45309}td.bad{color:#B91C1C}
+.v47tr{margin-bottom:10px}.v47tr.emerg{border-inline-start:4px solid #DC2626}.v47tr.urgent{border-inline-start:4px solid #D97706}
+.v47q{min-width:220px}.v47det{margin:8px 0 12px}.v47det summary{cursor:pointer;font-weight:600}
+.v47codes{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:10px 0 16px}.v47code{all:unset;cursor:pointer;background:var(--cc)!important;color:#fff!important;border:0!important;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:4px;box-shadow:var(--sh)}.v47code b{font-size:17px;color:#fff}.v47bigred{border:0!important;color:#fff!important}.v47code small{opacity:.9;font-size:12px}.v47code:focus-visible{outline:3px solid #000}
+#v47cb{position:sticky;top:0;z-index:120;display:flex;flex-direction:column}.v47cbi{background:var(--cc);color:#fff;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 14px;font-size:15px;animation:v47p 1.2s infinite alternate}.v47cbi button{background:#fff;color:#111;border:0;border-radius:999px;padding:6px 12px;font-weight:700}@keyframes v47p{to{filter:brightness(1.15)}}
+.v47pass{text-align:center;border:1px dashed var(--line2);border-radius:12px;padding:14px}.v47ph2{display:flex;justify-content:space-between;font-size:13px}.v47qr{display:flex;justify-content:center;margin-top:8px}
+.v47ver{max-width:420px;margin:12vh auto;text-align:center;background:var(--card);border-radius:20px;padding:28px;box-shadow:var(--sh)}.v47verh{font-size:56px;width:96px;height:96px;border-radius:50%;margin:0 auto 10px;display:grid;place-items:center;color:#fff;background:#16A34A}.v47ver.bad .v47verh{background:#DC2626}.v47ver .bad{color:#B91C1C}
+.v47sheet{display:flex;flex-wrap:wrap;gap:12px}.v47card{width:324px;height:204px;border:1px solid var(--line2);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;background:#fff;color:#111}.v47cardh{background:#0369A1;color:#fff;padding:6px 10px;font-size:12px}.v47cardb{display:flex;gap:10px;padding:10px;align-items:center;flex:1}.v47cardb img,.v47cardb i{width:72px;height:90px;object-fit:cover;border-radius:8px;background:#E0F2FE;display:grid;place-items:center;font-style:normal;font-size:28px;color:#0369A1}.v47cardb>div:nth-child(2){flex:1;display:flex;flex-direction:column;gap:2px;font-size:12px}.v47cq{width:84px}
+.v47sal input{min-width:84px}.v47sal input[data-sk=iban]{min-width:200px}.v47rates{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}.v47sms{margin-top:14px}.v47sms .sw{display:flex;margin:6px 0}
+.v48tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}.v48tabs .uc{white-space:nowrap;flex:none}.v48bar{height:8px;border-radius:99px;background:var(--soft);overflow:hidden;margin:6px 0}.v48bar i{display:block;height:100%;background:#16A34A}.v48r{margin-bottom:10px}.v48r.done{border-inline-start:4px solid #16A34A}.v48r.prog{border-inline-start:4px solid #D97706}.v48r.na{opacity:.7}.v48r .row2{gap:8px;flex-wrap:wrap}
+.v49two{display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:14px;align-items:start}@media(max-width:700px){.v49two{grid-template-columns:1fr}}.v49heat table{border-collapse:separate;border-spacing:3px;width:100%}.v49heat th{font-size:12px;color:var(--mut);font-weight:600}.v49h{height:38px;text-align:center;border-radius:6px;font-weight:700}.v49h.ok{background:#DCFCE7;color:#14532D}.v49h.urg{background:#FEF3C7;color:#713F12}.v49h.crit{background:#FEE2E2;color:#7F1D1D}.v49rk{margin-bottom:8px}.v49rk .row2{gap:8px}.v49f{display:flex;flex-direction:column;gap:2px;margin-bottom:6px}.v49f.done{opacity:.65}.v49add{margin:8px 0}.v49pre{max-height:50vh;overflow:auto;font-size:11px;background:var(--soft);padding:8px;border-radius:8px;white-space:pre-wrap;direction:ltr;text-align:left}
 </style>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
@@ -613,5 +645,5 @@ td.fhi,span.fhi{background:color-mix(in srgb,#DC2626 14%,transparent);font-weigh
   appId: "1:663385369045:web:6e1dbaff78cac5a6a7755c",
   measurementId: "G-YBX90RVH4Z"
 };</script>
-<script id="app-loader">(function(){var F=[["app-1.js","59175c572b"],["app-2.js","3e6a9a55d3"],["app-3.js","83892970ba"],["app-4.js","f73bb00e3c"],["app-5.js","9880dc17ac"],["app-6.js","45d8badef2"]];var fail=function(){var r=document.getElementById('root');if(r)r.innerHTML='<p style="padding:40px;text-align:center;font:16px system-ui">Could not load the app. Check your connection and reload.<br><button onclick="location.reload()" style="margin-top:12px;padding:8px 16px">Reload</button></p>'};
+<script id="app-loader">(function(){var F=[["app-1.js","a04a38fc1b"],["app-2.js","6c19c5a5f1"],["app-3.js","eff50cd19f"],["app-4.js","3f5788b031"],["app-5.js","edc8987378"],["app-6.js","23060033a0"]];var fail=function(){var r=document.getElementById('root');if(r)r.innerHTML='<p style="padding:40px;text-align:center;font:16px system-ui">Could not load the app. Check your connection and reload.<br><button onclick="location.reload()" style="margin-top:12px;padding:8px 16px">Reload</button></p>'};
 Promise.all(F.map(function(f){return fetch(f[0]+'?v='+f[1]).then(function(r){if(!r.ok)throw new Error(f[0]+' '+r.status);return r.text()})})).then(function(t){var s=document.createElement('script');s.id='app';s.textContent=t.join('')+'\n//# sourceURL=app.js';document.body.appendChild(s)}).catch(function(e){console.error(e);fail()})})();</script></body></html>

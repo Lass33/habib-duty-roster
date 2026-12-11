@@ -1,277 +1,3 @@
-// ---------- accounts, roles and live data (Firebase)
-const APPV='v45',FBV='10.12.2',LOGIN_DOMAIN='example.com';
-const FBC=window.FIREBASE_CONFIG||{};
-const C_=(c,d,h,hrs,cat)=>({c,d,h,hrs,cat,min:0});
-const DEFAULT_CODES=[C_('D','Day shift','8:00-20:00',12,'day'),C_('E','Evening shift','10:00-22:00',12,'evening'),C_('N','Night shift','20:00-8:00',12,'night'),C_('AD','Admin day','9:00-19:00',10,'admin'),C_('OR','Orientation','',0,'admin'),C_('AL','Annual leave','',0,'leave'),C_('EL','Eid leave','',0,'leave'),C_('EmL','Emergency leave','',0,'leave'),C_('SL','Sick leave','',0,'leave'),C_('OFF','Off request','',0,'off')];
-let HID='main',isOwner=false,hosps={},hospUnsub=null,appls={},applUnsub=null,myAppl=null,myFiles={},myApplUnsub=null,myFilesUnsub=null,kickSel=new Set(),apFilter='pending';
-const HP=p=>HID==='main'?p:'hospitals/'+HID+'/'+p;
-let usersErr='',fb=null,fs=null,auth=null,authUser=null,meDoc=null,meUnsub=null,role='viewer',myStaff=null,live=true,ready=false,syncState='loading',ptimer=null,committing=false,pendingRemote=false,adminWarn='',unsubs=[],usersList={},screen='loading',gateMsg='',busy=false;
-const remote={cfg:null,sch:{},priv:null},last={};
-const isAdmin=()=>role==='admin';
-const isWork=v=>{const c=codeOf(v);return !!c&&WORK.includes(c.cat)};
-const locked=()=>(S.lockedMonths||[]).includes(S.cur);
-const maxOf=sid=>{const s=S.staff.find(x=>x.id===sid);const raw=s&&s.max!==''&&s.max!=null?s.max:S.defMax;const v=+raw;return raw!==''&&raw!=null&&Number.isFinite(v)&&v>0?v:null};
-const workCount=sid=>Object.values(month()[sid]||{}).filter(isWork).length;
-const visStaff=()=>S.staff;
-const editCfg=sid=>(S.edit||{})[sid]||{};
-const editOn=sid=>!!editCfg(sid).on;
-const chgLim=sid=>{const v=editCfg(sid).lim;return v===''||v==null||!Number.isFinite(+v)?null:+v};
-const chgUsed=(sid,k)=>(((S.chg||{})[k||S.cur])||{})[sid]||0;
-const chgLeft=sid=>{const l=chgLim(sid);return l==null?Infinity:Math.max(0,l-chgUsed(sid))};
-function addChg(sid,n){if(role!=='employee'||!n)return;S.chg=S.chg||{};const k=S.cur;(S.chg[k]=S.chg[k]||{})[sid]=chgUsed(sid)+n}
-const canRow=sid=>role==='admin'||(role==='employee'&&sid===myStaff&&!locked()&&editOn(sid)&&chgLeft(sid)>0);
-const stable=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((a,x)=>(a[x]=v[x],a),{}):v);
-const cleanId=id=>String(id||'').trim().toLowerCase().replace(/[^a-z0-9_-]/g,'');
-const loginEmail=id=>'r'+cleanId(id).replace(/_/g,'-')+'.'+Date.now().toString(36)+'@'+LOGIN_DOMAIN;
-const fbErr=e=>{const c=(e&&e.code)||'';return c.includes('invalid-credential')||c.includes('wrong-password')||c==='no-user'?'Wrong ID, email, mobile or password.':c.includes('too-many-requests')?'Too many tries. Wait a few minutes and try again.':c.includes('weak-password')?'The password must be at least 6 characters.':c.includes('network')||c.includes('unavailable')?'No internet connection. Try again.':c.includes('permission-denied')?'You do not have permission for this.':'Something went wrong ('+(c||'error')+').'};
-
-function buildDocs(){const out={},cfg=JSON.parse(JSON.stringify(S));for(const k of ['months','cur','saved','users','locks','chg'])delete cfg[k];cfg.staff=cfg.staff.map(({mob,emp,...r})=>r);out['app/config']=cfg;
- if(role==='admin'){const m={},e={};for(const st of S.staff){if(st.mob)m[st.id]=st.mob;if(st.emp)e[st.id]=st.emp}out['private/contacts']={m,e};out['pub/info']=pubInfo()}
- for(const st of S.staff){const m={};for(const k in S.months){const r=S.months[k][st.id];if(r&&Object.keys(r).length)m[k]=r}const ch={};for(const k in (S.chg||{}))if(S.chg[k][st.id])ch[k]=S.chg[k][st.id];out['sched/'+st.id]=Object.keys(ch).length?{staff:st.id,m,chg:ch}:{staff:st.id,m}}return out}
-function computeRole(){adminWarn='';
- if(!authUser||!meDoc){role='viewer';myStaff=null;return}
- if(isOwner||(meDoc.role==='admin'&&inMyH(HID))){role='admin';myStaff=null;return}
- if(['reception','hr','store','maint','nurse','quality','pharm','fin'].includes(meDoc.role)&&inMyH(HID)){role=meDoc.role;myStaff=null;return}
- if(meDoc.role==='head'&&inMyH(HID)){role='head';myStaff=meDoc.staff&&S.staff.some(x=>x.id===meDoc.staff)?meDoc.staff:null;return}
- if(meDoc.role==='employee'&&meDoc.staff&&S.staff.some(x=>x.id===meDoc.staff)){role='employee';myStaff=meDoc.staff;return}
- role='viewer';myStaff=null;if(meDoc.role==='employee')adminWarn='Your account is not linked to a doctor yet. Ask the admin.'}
-function fromRemote(){if(!remote.cfg)return;const cur=S.cur;S=JSON.parse(JSON.stringify(remote.cfg));S.cur=cur;S.months={};S.lockedMonths=S.lockedMonths||[];
- const pm=remote.priv&&remote.priv.m;const pe=remote.priv&&remote.priv.e;for(const st of S.staff){st.mob=pm?(pm[st.id]||''):'';if(pe&&pe[st.id])st.emp=pe[st.id]}
- S.chg={};for(const id in remote.sch){const d=remote.sch[id];if(!d||!d.staff)continue;const m=d.m||{};for(const k in m)(S.months[k]=S.months[k]||{})[d.staff]=JSON.parse(JSON.stringify(m[k]));for(const k in (d.chg||{}))(S.chg[k]=S.chg[k]||{})[d.staff]=d.chg[k]}
- computeRole();if(brush==='__swap'&&!isAdmin())brush='';if(brush&&brush!=='__swap'&&!codeOf(brush))brush=S.codes[0]?S.codes[0].c:''}
-function onRemote(){if(dirty||ptimer||committing||paint||$('#ov.on')){pendingRemote=true;return}fromRemote();applyDoc();render()}
-function scheduleCommit(){dirty=true;clearTimeout(ptimer);ptimer=setTimeout(commit,600);status()}
-async function commit(){ptimer=null;if(committing){ptimer=setTimeout(commit,400);return}committing=true;status();let ok=true;
- if(role==='employee'){let n=0;try{n=await proposeEdits()}catch(e){ok=false;toast(fbErr(e))}committing=false;dirty=!ok;syncState=ok?'saved':'error';if(ok){undo.length=0;render();toast(n?`Sent to the manager for approval (${n} day${n===1?'':'s'}).`:'Nothing changed.')}else status();return}
- const changes=[],notes=actNotes.splice(0);let cfgCh=false;
- try{const docs=buildDocs(),mine=p=>role==='admin'||(role==='employee'&&p==='sched/'+myStaff);
-  for(const p in docs){if(!mine(p))continue;const j=stable(docs[p]);if(last[p]!==j){try{if(p.startsWith('sched/')){const o=last[p]?JSON.parse(last[p]):{};changes.push(...schedDiff(docs[p].staff||o.staff,o.m,docs[p].m))}else if(p==='app/config')cfgCh=true}catch(x){}await fb.setDoc(fb.doc(fs,HP(p)),JSON.parse(j));last[p]=j;cacheLocal(p,JSON.parse(j))}}
-  if(role==='admin')for(const p of Object.keys(last))if(p.startsWith('sched/')&&!(p in docs)){await fb.deleteDoc(fb.doc(fs,HP(p)));delete last[p];delete remote.sch[p.slice(6)]}}
- catch(e){ok=false;toast(fbErr(e))}
-if(ok&&role==='admin')setTimeout(writePubHosp,300);
- if(ok&&(changes.length||cfgCh||notes.length))logAct('save',[...notes,changes.length?`${changes.length} shift change${changes.length===1?'':'s'}`:'',cfgCh?'Settings, doctors or codes changed':''].filter(Boolean).join(' · '),changes);else if(!ok)actNotes.unshift(...notes);
- committing=false;if(!ptimer){dirty=!ok;syncState=ok?'saved':'error'}status();
- if(ok&&pendingRemote&&!ptimer){pendingRemote=false;fromRemote();render()}}
-async function saveNow(quiet){if(!live||!dirty)return true;if(committing){await new Promise(r=>setTimeout(r,400));return saveNow(quiet)}clearTimeout(ptimer);await commit();const ok=syncState!=='error';if(ok&&!quiet&&role!=='employee')toast('Saved ✓ Everyone can see the changes now.');return ok}
-
-function cacheLocal(p,o){if(p==='app/config')remote.cfg=o;else if(p==='private/contacts')remote.priv=o;else if(p.startsWith('sched/'))remote.sch[p.slice(6)]=o}
-function stopData(){unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];remote.cfg=null;remote.sch={};remote.priv=null;for(const k in last)delete last[k];ready=false}
-function subscribeData(){stopData();try{subscribeReqs()}catch(e){console.error(e)}const admin=(meDoc&&meDoc.role==='admin')||isOwner;let gotCfg=false,gotSch=false,gotPriv=!admin;
- const slow=setTimeout(()=>{if(!ready){syncState='slow';status()}},10000);
- const first=()=>{if(!gotCfg||!gotSch||!gotPriv||ready)return;ready=true;clearTimeout(slow);syncState='saved';
-  if(!remote.cfg){if(!authUser){screen='login';gateMsg='';render();return}screen='noaccess';gateMsg='The roster has not been set up yet.';render();return}
-  screen='app';fromRemote();applyDoc();render()};
- const fail=e=>{clearTimeout(slow);if(e&&e.code==='permission-denied'){if(!authUser){screen='login';render();return}if(!meDoc){screen='noaccess';render();return}}syncState='error';status()};
- unsubs.push(fb.onSnapshot(fb.doc(fs,HP('app/config')),sn=>{remote.cfg=sn.exists()?sn.data():null;if(sn.exists())last['app/config']=stable(sn.data());gotCfg=true;if(!ready)first();else onRemote()},fail));
- const ownRow=false;
- if(ownRow)unsubs.push(fb.onSnapshot(fb.doc(fs,HP('sched'),meDoc.staff),sn=>{const n={};if(sn.exists()){n[sn.id]=sn.data();last['sched/'+sn.id]=stable(sn.data())}remote.sch=n;gotSch=true;if(!ready)first();else onRemote()},fail));
- else unsubs.push(fb.onSnapshot(fb.collection(fs,HP('sched')),q=>{const n={};q.forEach(dd=>{n[dd.id]=dd.data();last['sched/'+dd.id]=stable(dd.data())});for(const p of Object.keys(last))if(p.startsWith('sched/')&&!(p.slice(6) in n))delete last[p];remote.sch=n;gotSch=true;if(!ready)first();else onRemote()},fail));
- if(admin){unsubs.push(fb.onSnapshot(fb.doc(fs,HP('private/contacts')),sn=>{remote.priv=sn.exists()?sn.data():null;if(sn.exists())last['private/contacts']=stable(sn.data());gotPriv=true;if(!ready)first();else onRemote()},e=>{gotPriv=true;if(!ready)first()}));
-  unsubs.push(fb.onSnapshot(isOwner?fb.collection(fs,'users'):fb.query(fb.collection(fs,'users'),fb.where('hosp','==',HID)),q=>{const n={};q.forEach(dd=>{const u=dd.data();if((u.hosp||'main')===HID)n[dd.id]=u});usersList=n;usersErr='';const ul=$('.umgr');if(ul&&$('#ov.on')&&!document.activeElement.closest('#addU'))usersModal()},er=>{usersErr=(er&&er.code)||'error';console.error(er)}))}}
-
-async function startFirebase(){
- if(!FBC.apiKey||/PASTE/i.test(FBC.apiKey)){screen='notconfigured';render();return}
- try{const [a,b,c]=await Promise.all([import(`https://www.gstatic.com/firebasejs/${FBV}/firebase-app.js`),import(`https://www.gstatic.com/firebasejs/${FBV}/firebase-auth.js`),import(`https://www.gstatic.com/firebasejs/${FBV}/firebase-firestore.js`)]);fb={...a,...b,...c}}
- catch(e){screen='noaccess';gateMsg='Could not load the sign-in service. Check your internet connection and reload.';render();return}
- const app=fb.initializeApp(FBC);auth=fb.getAuth(app);try{fs=fb.initializeFirestore(app,{localCache:fb.persistentLocalCache({tabManager:fb.persistentMultipleTabManager()})})}catch(e){fs=fb.getFirestore(app)}
- fb.onAuthStateChanged(auth,u=>{authUser=u;if(meUnsub){meUnsub();meUnsub=null}meDoc=null;stopAppl();modStop();stopNotif();stopPatient();gateSeen={a:false,p:false};if(u)setTimeout(watchNotif,0);isOwner=false;if(hospUnsub){hospUnsub();hospUnsub=null}if(applUnsub){applUnsub();applUnsub=null}appls={};HID='main';
-  if(busy)return;
-  if(!u){computeRole();screen='loading';render();subscribeData();return}
-  watchMe(u)})}
-let dataOn=false;
-function watchMe(u){let firstMe=true;screen='loading';render();
- meUnsub=fb.onSnapshot(fb.doc(fs,'users',u.uid),sn=>{const was=meDoc&&meDoc.role;meDoc=sn.exists()?sn.data():null;
-  if(!meDoc){stopData();dataOn=false;firstMe=false;watchAppl(u);watchPatient(u);return}
-  stopPatient();
-  stopAppl();
-  if(meDoc.kick&&meDoc.kick.toMillis&&meDoc.kick.toMillis()>Date.parse(u.metadata&&u.metadata.lastSignInTime||0)+1000){gateMsg='The admin signed you out. Please sign in again.';fb.signOut(auth);return}
-  if(meDoc.disabled){stopData();dataOn=false;firstMe=false;screen='noaccess';gateMsg='Your account is paused by the admin. Contact them if you need help.';render();return}
-  if(meDoc.mustChange){stopData();dataOn=false;firstMe=false;screen='changepw';render();return}
-  if(firstMe&&!sessionStorage.getItem('lg_'+u.uid)){try{sessionStorage.setItem('lg_'+u.uid,1)}catch(e){}setTimeout(()=>logAct('login','Signed in'),500)}
-  if(firstMe||was!==meDoc.role||!dataOn){firstMe=false;dataOn=true;initHosp().then(subscribeData)}else{computeRole();render()}},()=>{screen='noaccess';render()})}
-
-// ---------- sign-in, setup and account screens
-function gateCard(inner,cls){return `<main class="gate"><div class="card ${cls||''}"><img class="logo" src="${logo()}" alt=""><div class="org">${esc(S.org||'Dr. Sulaiman Al Habib Medical Group')}</div><h1>${T('title')}</h1>${inner}</div></main><div id="meBar"></div>`}
-function renderGate(){const r=$('#root');
- if(PUBJOBS&&!authUser&&!pubJobsSeen&&(screen==='login'||screen==='loading')&&fb){r.innerHTML=pubJobsPage();return}
- if(screen==='patient'){r.innerHTML=patientPage();return}
- if(screen==='loading'){r.innerHTML=gateCard(`<p class="hint">${T('st_loading')}</p>`);return}
- if(screen==='notconfigured'){r.innerHTML=gateCard(`<p>This website is not connected to Firebase yet.</p><p class="hint">Open <b>firebase-config.js</b>, paste your Firebase settings, and upload the site again. The setup guide explains each step.</p>`);return}
- if(screen==='changepw'){r.innerHTML=gateCard(`<p>Welcome, <b>${esc(meDoc&&meDoc.name||'')}</b>. Before you start, choose your own password.</p>
-  <form id="cpF" class="gf"><label>Current password (your employee ID)<input id="cpOld" type="password" autocomplete="current-password" required></label><label>New password (at least 6 characters)<input id="cpNew" type="password" autocomplete="new-password" minlength="6" required></label><label>Repeat new password<input id="cpNew2" type="password" autocomplete="new-password" required></label>
-  <p class="gerr" id="gErr" role="alert"></p><button class="pri wide" id="gGo">Save my password</button></form><button class="link" id="signOut">Sign out</button>`);return}
- if(screen==='noaccess'){r.innerHTML=gateCard(`<p>${esc(gateMsg||'Your account does not have access to the roster. Ask the admin.')}</p>${authUser&&!meDoc&&!myAppl?`<button id="applyHere" class="wide">Apply for part-time work with this account</button>`:''}${authUser?`<button id="signOut" class="pri wide">Sign out</button>`:''}`);return}
- if(screen==='signup'){r.innerHTML=gateCard(`<h2 style="margin:0 0 6px">${signKind==='patient'?L('Book a doctor visit'):L('Apply for part-time work')}</h2><nav class="tabs" style="margin:0 0 10px"><button type="button" data-sk="job" aria-current="${signKind!=='patient'?'page':'false'}">${L('Jobs')}</button><button type="button" data-sk="patient" aria-current="${signKind==='patient'?'page':'false'}">${L('Patient')}</button></nav><p class="hint">${signKind==='patient'?'Create your account with your email or Saudi mobile number, then choose a doctor and a free time.':'Create your account with your email or Saudi mobile number. Then fill in your qualifications and upload your CV. You can use the roster after the admin approves you.'}</p>
-  <form id="signF" class="gf"><label>Email or mobile (05XXXXXXXX)<input id="sgC" autocomplete="username" required></label><label>Password (at least 6 characters)<input id="sgPw" type="password" autocomplete="new-password" minlength="6" required></label><label>Repeat password<input id="sgPw2" type="password" autocomplete="new-password" required></label>
-  <p class="gerr" id="gErr" role="alert"></p><button class="pri wide" id="gGo">Create account</button></form><button class="link" id="toLogin">I already have an account</button>`);return}
- if(screen==='apply'){r.innerHTML=applyPage();return}
- if(screen==='setup'){r.innerHTML=gateCard(`<p class="hint">Create the first admin account. Do this once, right after putting the website online.</p>
-  <form id="setupF" class="gf"><label>Your employee ID<input id="gId" autocomplete="username" required></label><label>Your name<input id="gName" required></label>
-  <label>Password (at least 6 characters)<input id="gPw" type="password" autocomplete="new-password" required minlength="6"></label><label>Repeat password<input id="gPw2" type="password" autocomplete="new-password" required></label>
-  <label>Starting data (optional)<input id="gFile" type="file" accept=".json,application/json"></label><p class="hint" style="margin:-6px 0 0">Choose <b>roster-backup.json</b> to bring in your doctors, shift codes and November shifts.</p>
-  <p class="gerr" id="gErr" role="alert"></p><button class="pri wide" id="gGo">Create admin and set up</button></form><button class="link" id="toLogin">Back to sign in</button>`);return}
- r.innerHTML=loginPage()}
-async function doLogin(){const raw=$('#gId').value.trim(),id=normPhone(raw)||cleanId(raw),pw=$('#gPw').value,er=$('#gErr');er.textContent='';if(!raw||!pw)return;
- const b=$('#gGo');b.disabled=true;b.textContent='Signing in…';
- try{if(raw.includes('@')){await fb.signInWithEmailAndPassword(auth,raw.toLowerCase(),pw);gateMsg='';return}const sn=await fb.getDoc(fb.doc(fs,'logins',id));if(!sn.exists())throw{code:'no-user'};await fb.signInWithEmailAndPassword(auth,sn.data().email,pw);gateMsg=''}
- catch(e){if(e&&e.code==='auth/multi-factor-auth-required'){mfaPrompt(e);return}er.textContent=fbErr(e);b.disabled=false;b.textContent='Sign in'}}
-async function doSetup(){const id=cleanId($('#gId').value),name=$('#gName').value.trim(),pw=$('#gPw').value,er=$('#gErr');er.textContent='';
- if(!id||!name){er.textContent='Fill in your employee ID and name.';return}if(pw.length<6){er.textContent='The password must be at least 6 characters.';return}if(pw!==$('#gPw2').value){er.textContent='The two passwords are different.';return}
- let data=null;const f=$('#gFile').files[0];if(f){try{data=JSON.parse(await f.text());if(!data.config||!Array.isArray(data.config.staff))throw 0}catch(e){er.textContent='That file is not a roster backup.';return}}
- const b=$('#gGo');b.disabled=true;b.textContent='Setting up…';busy=true;
- try{const email=loginEmail(id);const cr=await fb.createUserWithEmailAndPassword(auth,email,pw);const uid=cr.user.uid;
-  const cfg=data?JSON.parse(JSON.stringify(data.config)):{org:S.org||'Dr. Sulaiman Al Habib Medical Group',dept:'',codes:DEFAULT_CODES,staff:[],prepared:'',reviewed:'',approved:'',lockedMonths:[]};
-  cfg.staff=(cfg.staff||[]).map(({mob,...r})=>r);
-  const b1=fb.writeBatch(fs);b1.set(fb.doc(fs,'users',uid),{empId:id,name,role:'admin'});b1.set(fb.doc(fs,'logins',id),{email,uid});b1.set(fb.doc(fs,'app/config'),cfg);await b1.commit();
-  if(data){const ops=[];if(data.contacts)ops.push(['private/contacts',data.contacts]);for(const k in (data.sched||{}))ops.push(['sched/'+k,data.sched[k]]);
-   for(let i=0;i<ops.length;i+=400){const bb=fb.writeBatch(fs);ops.slice(i,i+400).forEach(([p,d])=>bb.set(fb.doc(fs,p),d));await bb.commit()}}
-  busy=false;authUser=auth.currentUser;toast('Roster set up. Welcome!');if(meUnsub){meUnsub();meUnsub=null}watchMe(authUser)}
- catch(e){busy=false;er.textContent=e&&e.code==='permission-denied'?'This roster is already set up. Go back and sign in.':fbErr(e);b.disabled=false;b.textContent='Create admin and set up'}}
-document.addEventListener('submit',e=>{if(e.target.id==='signF'){e.preventDefault();doSignup()}if(e.target.id==='apF'){e.preventDefault()}if(e.target.id==='loginF'){e.preventDefault();doLogin()}if(e.target.id==='setupF'){e.preventDefault();doSetup()}});
-
-function acctBtn(){if(!authUser)return `<button id="signInBtn">${ic('user')}Sign in</button>`;return `<button id="acctBtn" title="${esc((meDoc&&meDoc.name)||'Account')}">${ic('user')}<span class="hidem">${esc((meDoc&&meDoc.name)||'Account')}</span></button>`}
-function acctModal(){modal(`<h3>My account</h3><p><b>${esc(meDoc&&meDoc.name||'')}</b><br><span class="hint">Employee ID ${esc(meDoc&&meDoc.empId||'')} · ${T('role_'+role)}</span></p>
- <fieldset class="sg"><legend>Change password</legend><form id="pwF" class="f"><label>Current password<input id="pOld" type="password" autocomplete="current-password" required></label><label>New password<input id="pNew" type="password" autocomplete="new-password" minlength="6" required></label><div><button class="pri" id="pGo">Change password</button></div></form></fieldset>
- <div class="bar"><button class="l danger" id="signOut">Sign out</button><button id="x">${T('b_cancel')}</button></div>`)}
-document.addEventListener('submit',async e=>{if(e.target.id!=='pwF')return;e.preventDefault();const nw=$('#pNew').value;if(nw.length<6){toast('The new password must be at least 6 characters.');return}
- try{await fb.reauthenticateWithCredential(auth.currentUser,fb.EmailAuthProvider.credential(auth.currentUser.email,$('#pOld').value));await fb.updatePassword(auth.currentUser,nw);close();toast('Password changed')}catch(er){toast(fbErr(er))}});
-
-// ---------- users (admin)
-let uSel='',uPane='person';
-const roleName=r=>({admin:T('role_admin'),employee:T('role_employee')==='Employee'?'Doctor':T('role_employee'),viewer:T('role_viewer'),head:'Head of department',reception:'Receptionist',hr:'HR / recruitment',store:'Store officer',maint:'Maintenance / biomedical',nurse:'Nurse',quality:'Quality officer',pharm:'Pharmacist',fin:'Finance / payroll'}[r]||r);
-function usersModal(){const ids=Object.keys(usersList).sort((a,b)=>(usersList[a].name||'').localeCompare(usersList[b].name||''));if(!uSel||!usersList[uSel])uSel=ids[0]||'';if(!ids.length&&uPane==='person')uPane='add';
- const docOpts=sel=>`<option value="">Choose their doctor row…</option>${S.staff.map(x=>`<option value="${esc(x.id)}" ${x.id===sel?'selected':''}>${esc(x.name)}</option>`).join('')}`;
- const ini=n=>String(n||'?').replace(/^dr\.?\s*/i,'').split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase();
- const me=uid=>authUser&&uid===authUser.uid;
- const person=uid=>{const u=usersList[uid],st=S.staff.find(x=>x.id===u.staff),emp=u.role==='employee'||u.role==='head';return `<div class="upd" data-pp="${esc(uid)}" ${uid===uSel?'':'hidden'}><div class="urow" data-uid="${esc(uid)}">
-  <div class="uphead"><span class="av lg">${esc(ini(u.name))}</span><div><h4>${esc(u.name||'')}</h4><small>ID ${esc(u.empId||'')}${me(uid)?' · you':''}${u.pt?' · Part-time':''}${u.disabled?' · <b class="warnt">Paused</b>':''}</small><small class="pws ${u.mustChange?'st':'ch'}">${u.mustChange?'Starting password: '+esc(idPw(u.empId||'')):'Password changed by user'}</small></div></div>
-  <div class="ufields"><label>Role<select data-u="role" ${me(uid)?'disabled':''}>${['admin','employee','viewer','head','reception','hr','store','maint','nurse','quality','pharm','fin'].map(r=>`<option value="${r}" ${u.role===r&&!u.crole?'selected':''}>${esc(roleName(r))}</option>`).join('')}${cRoles().length?`<optgroup label="Custom roles">${cRoles().map(c=>`<option value="c_${esc(c.id)}" ${u.crole===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</optgroup>`:''}</select></label>
-  <label>Department<select data-u="dept"><option value="">—</option>${(S.depts||[]).map(d=>`<option value="${esc(d.id)}" ${(u.dept||(st&&st.dept)||'')===d.id?'selected':''}>${esc(d.name)}</option>`).join('')}</select></label>
-  ${uHostsField(u)}<label>Doctor row<select data-u="staff" ${emp?'':'disabled'}>${docOpts(u.staff)}</select></label>
-  <label>${T('f_max')}<input data-u="max" type="number" min="0" placeholder="${esc(S.defMax!=null&&S.defMax!==''?'Default '+S.defMax:'No limit')}" value="${esc(st&&st.max!=null?st.max:'')}" ${u.role==='employee'?'':'disabled'}></label></div>
-  ${u.role==='employee'&&u.staff?`<div class="ued"><label class="sw"><input type="checkbox" data-u="eon" ${editOn(u.staff)?'checked':''}><span>Can propose changes to own row</span></label><label>Changes per month<input data-u="elim" type="number" min="0" value="${esc(editCfg(u.staff).lim??'')}" placeholder="No limit"></label><span class="eused">Used in ${esc(mName())}: <b>${chgUsed(u.staff)}</b>${chgLim(u.staff)!=null?` of ${chgLim(u.staff)}`:''}</span>${chgUsed(u.staff)?`<button data-ereset="${esc(u.staff)}">Reset count</button>`:''}</div>`:''}
-  ${me(uid)?'':`<div class="uact"><button data-resetpw>${ic('undo')}Reset password to ID</button><button data-kick1="${esc(uid)}">${ic('xx')}Sign out now</button><button class="danger" data-deluser>${ic('trash')}Remove</button></div>`}</div></div>`};
- modal(`<div class="umh"><h3>${T('m_users')} <small class="ver">${APPV}</small></h3><button class="icon" id="x" aria-label="Close">${ic('xx')}</button></div>${usersErr?`<p class="amsg bad">Can't load the list of people (${esc(usersErr)}). In Firebase, check that the rules from firestore.rules are published.</p>`:''}
- <div class="umgr"><aside class="upl"><input id="uSearch" type="search" placeholder="Search name or ID" aria-label="Search people"><div class="upbtns"><button class="pri" data-upane="add">${ic('user')}Add</button><button data-upane="general" aria-pressed="${uPane==='general'}">${ic('gear')}General</button></div>
-  <div class="uplist" role="list">${ids.map(uid=>{const u=usersList[uid];return `<div class="upi ${uid===uSel&&uPane==='person'?'on':''}" role="listitem" data-q="${esc(((u.name||'')+' '+(u.empId||'')+' '+roleName(u.role)).toLowerCase())}">${me(uid)?'<span class="ukick"></span>':`<input type="checkbox" class="ukick" data-kick="${esc(uid)}" ${kickSel.has(uid)?'checked':''} aria-label="Select ${esc(u.name||'')}">`}<button class="upb" data-usel="${esc(uid)}"><span class="av">${esc(ini(u.name))}</span><span class="upt"><b>${esc(u.name||'')}</b><small>${esc(u.crole&&cRole(u.crole)?cRole(u.crole).name:roleName(u.role))}${u.dept&&deptName(u.dept)?' · '+esc(deptName(u.dept)):''}${u.disabled?' · paused':''}</small></span></button></div>`}).join('')||'<p class="hint">No one added yet.</p>'}</div>
-  <div class="upfoot"><button id="kAll" class="link">All</button><button id="kNone" class="link">None</button><button id="kGo">Sign out selected${kickSel.size?` (${kickSel.size})`:''}</button></div></aside>
- <section class="upr"><div data-pane="person" ${uPane==='person'?'':'hidden'}>${ids.map(person).join('')}</div>
- <div data-pane="general" ${uPane==='general'?'':'hidden'}><h4>General settings</h4><p class="hint" style="margin:-4px 0 12px"><b>${T('role_admin')}</b> manages everything. <b>${T('role_employee')}</b> is linked to one doctor. <b>${T('role_viewer')}</b> can only look. Head of department, Receptionist and HR see only their own pages.</p>
-  <div class="f"><label>Default max shifts per month<input id="uDef" type="number" min="0" value="${esc(S.defMax??'')}" placeholder="No limit"></label></div>
-  <label class="sw"><input type="checkbox" id="uLock" ${locked()?'checked':''}><span>Lock ${esc(mName())} so doctors can't propose changes</span></label>
-  <label class="sw"><input type="checkbox" id="uPub" ${S.publicView?'checked':''}><span>Anyone with the link can view the roster without signing in (mobile numbers stay hidden)</span></label>
-  <h4>Editing permission</h4><p class="hint" style="margin:-4px 0 10px">Doctors' changes always go to you for approval.</p><div class="row2"><button id="eAllOn">Allow all doctors</button><button id="eAllOff">Close for everyone</button><label class="inl" style="margin:0">Changes per month for all<input id="eAllLim" type="number" min="0" placeholder="No limit" style="width:110px"></label></div>
-  <h4>Accounts</h4><p class="hint" style="margin:-4px 0 10px">The employee ID is the username and starting password; people choose their own password at first sign-in.</p><div class="row2"><button id="uAllAcc">${ic('users')}Create accounts for all doctors</button><label class="btnfile">${ic('dl')}Add many from Excel<input type="file" id="uxFile" accept=".xlsx,.xls,.csv" hidden></label></div></div>
- <div data-pane="add" ${uPane==='add'?'':'hidden'}><h4>Add a person</h4><form id="addU" class="f"><label>Employee ID<input id="nId" required autocomplete="off"></label><label>Name<input id="nName" required autocomplete="off"></label>
-  <label>Role<select id="nRole" data-u="nrole">${['employee','viewer','head','reception','hr','store','maint','nurse','quality','pharm','fin','admin'].map(r=>`<option value="${r}">${esc(roleName(r))}</option>`).join('')}</select></label>
-  <label>Doctor row<select id="nStaff">${docOpts('')}</select></label><label>${T('f_max')}<input id="nMax" type="number" min="0" placeholder="Default"></label>
-  <label>Starting password<input id="nPw" type="text" autocomplete="off" placeholder="Leave empty to use their ID"></label><div style="align-self:end"><button class="pri" id="nGo">Add person</button></div></form><p class="amsg" id="nMsg" role="status"></p></div></section></div>
- <div class="bar"><button id="x">${T('b_cancel')}</button><button class="pri" id="uOk">Apply</button></div>`,true);const L2=$('.uplist .on');if(L2)L2.scrollIntoView({block:'nearest'})}
-async function createLogin(id,pw){const sec=fb.initializeApp(FBC,'add'+Date.now());try{const sa=fb.getAuth(sec);const email=loginEmail(id);const cr=await fb.createUserWithEmailAndPassword(sa,email,pw);await fb.signOut(sa);return{uid:cr.user.uid,email}}finally{try{await fb.deleteApp(sec)}catch(e){}}}
-function addMsg(t,ok){const m=$('#nMsg');if(m){m.textContent=t;m.className='amsg'+(ok?' ok':' bad')}toast(t)}
-async function addFromForm(fromApply){
- const id=cleanId($('#nId').value),name=$('#nName').value.trim(),rl=$('#nRole').value,sf=$('#nStaff').value,mx=$('#nMax').value,pw=$('#nPw').value;
- if(!id||!name){addMsg('Fill in the employee ID and name.');return false}if(pw&&pw.length<6){addMsg('The starting password must be at least 6 characters.');return false}
- if(rl==='employee'&&!sf){addMsg('Choose the doctor row for this employee.');return false}
- if(rl==='employee'&&Object.values(usersList).some(u=>u.role==='employee'&&u.staff===sf)){addMsg('Someone is already linked to that doctor.');return false}
- const bt=$('#nGo');bt.disabled=true;bt.textContent='Adding…';let step='checking the ID';
- try{const ex=await fb.getDoc(fb.doc(fs,'logins',id));if(ex.exists())throw{code:'x-taken'};
-  step='creating the sign-in account';const pw2=pw||idPw(id);const {uid,email}=await createLogin(id,pw2);
-  step='saving the person';const rec=rl==='employee'?{empId:id,name,role:rl,staff:sf,mustChange:true,hosp:HID}:{empId:id,name,role:rl,mustChange:true,hosp:HID};
-  const b=fb.writeBatch(fs);b.set(fb.doc(fs,'users',uid),rec);b.set(fb.doc(fs,'logins',id),{email,uid});await b.commit();
-  usersList[uid]=rec;
-  if(rl==='employee'&&mx!==''){const st=S.staff.find(x=>x.id===sf);if(st){st.max=mx;markDirty()}}
-  if(fromApply){toast(`${name} added. They sign in with ID ${id}.`);return true}
-  usersModal();logAct('account',`Created account for ${name} (${id})`);addMsg(`${name} added. Username ${id}, starting password ${pw2}. They choose their own at first sign-in.`,true);return true}
- catch(er){bt.disabled=false;bt.textContent='Add person';
-  addMsg(er&&er.code==='x-taken'?'That employee ID already has an account.':`Could not add (${step}): ${fbErr(er)}`);console.error(er);return false}}
-document.addEventListener('submit',e=>{if(e.target.id!=='addU')return;e.preventDefault();addFromForm(false)});
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-resetpw],[data-deluser],[data-pwgo]');if(!b)return;const row=b.closest('.urow'),uid=row.dataset.uid,u=usersList[uid];if(!u)return;
- if(b.dataset.deluser!==undefined){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again';return}
-  try{const bb=fb.writeBatch(fs);bb.delete(fb.doc(fs,'users',uid));bb.delete(fb.doc(fs,'logins',u.empId));await bb.commit();delete usersList[uid];row.remove();logAct('account',`Removed account of ${u.name} (${u.empId||''})`);toast(`${u.name} removed. They can no longer sign in.`)}catch(er){toast(fbErr(er))}return}
- if(b.dataset.resetpw!==undefined){if(row.querySelector('.pwbox'))return;row.insertAdjacentHTML('beforeend',`<div class="pwbox"><input type="text" value="${esc(idPw(u.empId||''))}" aria-label="New starting password" autocomplete="off"><button class="pri" data-pwgo>Reset</button><small>They will be asked to choose their own password when they sign in.</small></div>`);row.querySelector('.pwbox input').focus();return}
- if(b.dataset.pwgo!==undefined){const pw=row.querySelector('.pwbox input').value;if(pw.length<6){toast('The password must be at least 6 characters.');return}b.disabled=true;
-  try{const {uid:nu,email}=await createLogin(u.empId,pw);const u2={...u,mustChange:true,hosp:HID};const bb=fb.writeBatch(fs);bb.set(fb.doc(fs,'users',nu),u2);bb.delete(fb.doc(fs,'users',uid));bb.set(fb.doc(fs,'logins',u.empId),{email,uid:nu});await bb.commit();
-   usersList[nu]=u2;delete usersList[uid];toast(`${u.name} reset. Starting password: ${pw}`);usersModal()}catch(er){b.disabled=false;toast(fbErr(er))}}});
-document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.u==='role'){const row=t.closest('.urow'),bv=t.value.startsWith('c_')?((cRole(t.value.slice(2))||{}).base||''):t.value,emp=bv==='employee';row.querySelector('[data-u=staff]').disabled=!(emp||bv==='head');row.querySelector('[data-u=max]').disabled=!emp}
- if(t.id==='nRole'){$('#nStaff').disabled=t.value!=='employee';$('#nMax').disabled=t.value!=='employee'}});
-async function applyUsers(){if($('#nId')&&$('#nId').value.trim()){if(!(await addFromForm(true)))return}const changes=[],used={};let bad='';
- for(const row of document.querySelectorAll('.urow')){const uid=row.dataset.uid,u=usersList[uid];if(!u)continue;let rl=row.querySelector('[data-u=role]').value,crole='';if(rl.startsWith('c_')){crole=rl.slice(2);rl=(cRole(crole)||{}).base||'viewer'}const sf=row.querySelector('[data-u=staff]').value,mx=row.querySelector('[data-u=max]').value,dp=(row.querySelector('[data-u=dept]')||{}).value||'';if(sf&&(rl==='employee'||rl==='head')){const st0=S.staff.find(x=>x.id===sf);if(st0){if(dp)st0.dept=dp;else delete st0.dept}}
-  if(rl==='employee'){if(!sf){bad=`Choose a doctor row for ${u.name}.`;break}if(used[sf]){bad='Two people are linked to the same doctor.';break}used[sf]=1;const st=S.staff.find(x=>x.id===sf);if(st)st.max=mx}
-  if(rl==='employee'&&sf){const eon=row.querySelector('[data-u=eon]'),el=row.querySelector('[data-u=elim]');if(eon){S.edit=S.edit||{};S.edit[sf]={on:eon.checked,lim:el.value}}}
-  const nu={empId:u.empId,name:u.name,role:rl,hosp:u.hosp||HID,...(rl==='employee'?{staff:sf}:{}),...(rl==='head'?{staff:sf||''}:{}),...(dp?{dept:dp}:{}),...(crole?{crole}:{}),...uHosps(row,u),...(u.mustChange?{mustChange:true}:{}),...(u.pt?{pt:true}:{}),...(u.disabled?{disabled:true}:{}),...(u.kick?{kick:u.kick}:{})};if(stable(nu)!==stable(u))changes.push([uid,nu])}
- if(bad){toast(bad);return}
- const al=$('#eAllLim')&&$('#eAllLim').value;if(al!==''&&al!=null){S.edit=S.edit||{};for(const st of S.staff)S.edit[st.id]={...(S.edit[st.id]||{}),lim:al}}
- snap();S.defMax=$('#uDef').value;S.lockedMonths=(S.lockedMonths||[]).filter(m=>m!==S.cur);if($('#uLock').checked)S.lockedMonths.push(S.cur);S.publicView=$('#uPub').checked;
- try{if(changes.length){const b=fb.writeBatch(fs);changes.forEach(([uid,nu])=>{b.set(fb.doc(fs,'users',uid),nu);usersList[uid]=nu});await b.commit()}}catch(er){toast(fbErr(er));return}
- close();render();markDirty();toast('Users updated')}
-function backup(){const d=buildDocs(),out={version:1,config:d['app/config'],contacts:d['private/contacts']||{m:{}},sched:{}};for(const p in d)if(p.startsWith('sched/'))out.sched[p.slice(6)]=d[p];
- saveFile(`roster-backup-${new Date().toISOString().slice(0,10)}.json`,new Blob([JSON.stringify(out,null,1)],{type:'application/json'}))}
-function saveFile(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
-document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
- if(t.id==='toSetup'){screen='setup';render()}else if(t.id==='toSignup'){screen='signup';signKind='job';gateMsg='';render()}else if(t.id==='toLogin'){screen='login';render()}
- else if(t.id==='signInBtn'){stopData();screen='login';render()}
- else if(t.id==='acctBtn')acctModal();
- else if(t.id==='signOut'){close();await fb.signOut(auth);toast('Signed out')}
- else if(t.id==='sBackup')backup()});
-
-// ---------- import (backup JSON or Excel schedule)
-const FULL_CODES=[{"c": "D", "cat": "day", "d": "Day shift", "h": "8:00-20:00", "hrs": 12, "min": 0}, {"c": "D1", "cat": "day", "d": "Upper Village day", "h": "8:00-20:00", "hrs": 12, "min": 0}, {"c": "D2", "cat": "day", "d": "Lower Village day", "h": "8:00-20:00", "hrs": 12, "min": 0}, {"c": "D3", "cat": "day", "d": "Upper office clinic 242 day", "h": "8:00-20:00", "hrs": 12, "min": 0}, {"c": "D4", "cat": "day", "d": "Lower office clinic 242 day", "h": "8:00-20:00", "hrs": 12, "min": 0}, {"c": "E", "cat": "evening", "d": "Evening shift", "h": "10:00-22:00", "hrs": 12, "min": 0}, {"c": "E1", "cat": "evening", "d": "Upper Village evening", "h": "10:00-22:00", "hrs": 12, "min": 0}, {"c": "E2", "cat": "evening", "d": "Lower Village evening", "h": "10:00-22:00", "hrs": 12, "min": 0}, {"c": "E4", "cat": "evening", "d": "Lower office clinic 242 evening", "h": "10:00-22:00", "hrs": 12, "min": 0}, {"c": "N", "cat": "night", "d": "Night shift", "h": "20:00-8:00", "hrs": 12, "min": 0}, {"c": "N1", "cat": "night", "d": "Upper Village night", "h": "20:00-8:00", "hrs": 12, "min": 0}, {"c": "N2", "cat": "night", "d": "Lower Village night", "h": "20:00-8:00", "hrs": 12, "min": 0}, {"c": "N3", "cat": "night", "d": "Upper office clinic 242 night", "h": "20:00-8:00", "hrs": 12, "min": 0}, {"c": "N4", "cat": "night", "d": "Lower office clinic 242 night", "h": "20:00-8:00", "hrs": 12, "min": 0}, {"c": "SF", "cat": "sf", "d": "Six Flags", "h": "13:00-1:00", "hrs": 12, "min": 0}, {"c": "D5", "cat": "sabic", "d": "SABIC Compound morning", "h": "06:00-18:00", "hrs": 12, "min": 0}, {"c": "N5", "cat": "sabic", "d": "SABIC Compound night", "h": "18:00-06:00", "hrs": 12, "min": 0}, {"c": "E5", "cat": "sabic", "d": "SABIC Compound evening", "h": "10:00-20:00", "hrs": 10, "min": 0}, {"c": "SPD", "cat": "sabic", "d": "SABIC Technology & Innovation Center, Riyadh", "h": "07:00-16:30", "hrs": 9.5, "min": 0}, {"c": "STC", "cat": "sabic", "d": "SABIC Technology Center, Riyadh", "h": "07:00-16:30", "hrs": 9.5, "min": 0}, {"c": "HQ", "cat": "sabic", "d": "SABIC Global Headquarters, Riyadh", "h": "07:00-16:30", "hrs": 9.5, "min": 0}, {"c": "NA", "cat": "project", "d": "Nairyiah Project", "h": "", "hrs": 12, "min": 0}, {"c": "AN", "cat": "project", "d": "Andorra Project", "h": "", "hrs": 12, "min": 0}, {"c": "AD", "cat": "admin", "d": "Admin day", "h": "9:00-19:00", "hrs": 10, "min": 0}, {"c": "OR", "cat": "admin", "d": "Orientation", "h": "", "hrs": 0, "min": 0}, {"c": "AL", "cat": "leave", "d": "Annual leave", "h": "", "hrs": 0, "min": 0}, {"c": "EL", "cat": "leave", "d": "Eid leave", "h": "", "hrs": 0, "min": 0}, {"c": "EmL", "cat": "leave", "d": "Emergency leave", "h": "", "hrs": 0, "min": 0}, {"c": "SL", "cat": "leave", "d": "Sick leave", "h": "", "hrs": 0, "min": 0}, {"c": "OFF", "cat": "off", "d": "Off request", "h": "", "hrs": 0, "min": 0}];
-let pendingImport=null;
-function codeFor(raw){const v=String(raw??'').replace(/\s+/g,' ').trim();if(!v)return '';const L=v.toLowerCase();
- const MAP={'annual leave':'AL','eid leave':'EL','sick leave':'SL','emergency leave':'EmL','em\\l':'EmL','em/l':'EmL','off':'OFF','off request':'OFF','orientation':'OR','admin day':'AD','admin':'AD'};
- if(MAP[L])return MAP[L];const m=[...S.codes,...FULL_CODES].find(c=>c.c.toLowerCase()===L);return m?m.c:v.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6)}
-function ensureCode(c){if(!c||codeOf(c))return false;const f=FULL_CODES.find(x=>x.c===c);S.codes.push(f?{...f}:{c,d:c,h:'',hrs:12,cat:'day',min:0});return true}
-async function loadXLSX(){if(window.XLSX)return;await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=ok;sc.onerror=()=>no(new Error('Could not load the Excel reader. Check your internet connection.'));document.head.append(sc)})}
-function parseSheet(wb){const ws=wb.Sheets[wb.SheetNames[0]];const A=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''});
- for(const m of ws['!merges']||[]){const v=(A[m.s.r]||[])[m.s.c];if(v===''||v==null)continue;for(let r=m.s.r;r<=m.e.r;r++){A[r]=A[r]||[];for(let c=m.s.c;c<=m.e.c;c++)if(A[r][c]===''||A[r][c]==null)A[r][c]=v}}
- let hr=-1,nameCol=-1,day1=-1;
- for(let r=0;r<A.length&&hr<0;r++){const row=A[r]||[];const ni=row.findIndex(v=>String(v).trim().toUpperCase()==='NAME');if(ni<0)continue;const d=row.findIndex((v,i)=>i>ni&&+v===1&&+row[i+1]===2);if(d>0){hr=r;nameCol=ni;day1=d}}
- if(hr<0)throw new Error('Could not find the row with NAME and the day numbers 1, 2, 3… in that sheet.');
- const hdr=A[hr];let nd=0;while(nd<31&&+hdr[day1+nd]===nd+1)nd++;
- let firstWd=String((A[hr+1]||[])[day1]||'').trim().slice(0,3).toLowerCase();const wdRow=WDS.includes(firstWd);if(!wdRow)firstWd='';
- const idH=hdr.findIndex(v=>/^(emp(loyee)?\.?\s*(id|no\.?|number)?|id|staff\s*(id|no)|badge)$/i.test(String(v).trim())),idCol=idH>=0?idH:nameCol-1,titleCol=hdr.findIndex(v=>/title/i.test(String(v))),mobCol=hdr.findIndex(v=>/mobile/i.test(String(v)));
- const docs=[];let blank=0;
- for(let r=hr+(wdRow?2:1);r<A.length;r++){const row=A[r]||[];const name=String(row[nameCol]||'').replace(/\s+/g,' ').trim();
-  if(!name){if(++blank>2)break;continue}blank=0;
-  if(!/^dr|^mr|^ms|^mrs/i.test(name)&&/village|clinic|six flags|total|night|day$/i.test(name))break;
-  const sh={};for(let i=0;i<nd;i++){const c=codeFor(row[day1+i]);if(c)sh[i+1]=c}
-  let mob=mobCol>=0?String(row[mobCol]??'').replace(/\D/g,''):'';if(/^5\d{8}$/.test(mob))mob='0'+mob;
-  docs.push({emp:String(row[idCol]??'').trim(),name,title:titleCol>=0?String(row[titleCol]||'').trim():'',mob,sh})}
- if(!docs.length)throw new Error('No doctors found under the NAME column.');
- return{docs,nd,firstWd}}
-const WDS=['sun','mon','tue','wed','thu','fri','sat'];
-function guessMonth(p){const t=WDS.indexOf(p.firstWd);const[y,m]=S.cur.split('-').map(Number);for(const off of [0,-1,1,-2,2,-3,3,-4,4,-5,5,-6,6]){const d=new Date(y,m-1+off,1),n=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();if(n===p.nd&&(t<0||d.getDay()===t))return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}return S.cur}
-async function excelChosen(file){if(!file)return;try{await loadXLSX();pendingImport=parseSheet(XLSX.read(await file.arrayBuffer()))}catch(e){toast(e&&e.message?e.message:'Could not read that file.');return}
- const p=pendingImport,cnt=p.docs.reduce((a,d)=>a+Object.keys(d.sh).length,0);
- modal(`<h3>Import from Excel</h3><p>Found <b>${p.docs.length}</b> doctors and <b>${cnt}</b> shifts over ${p.nd} days.</p>
- <div class="f"><label>Put the shifts in this month<input type="month" id="iMon" value="${guessMonth(p)}"></label></div><p class="hint" id="iWarn" style="color:var(--bad)"></p>
- <div class="days" style="flex-direction:column;align-items:stretch"><label><input type="checkbox" id="iUpd" checked>Add new doctors and update names, titles, IDs and mobile numbers</label>
- <label><input type="checkbox" id="iRep" checked>Replace shifts already in that month for these doctors</label>
- <label><input type="checkbox" id="iCodes" checked>Add the full Qiddiya shift code list (D1–D5, N1–N5, SABIC, projects, leave…)</label></div>
- <div class="bar"><button id="x">${T('b_cancel')}</button><button class="pri" id="iGo">Import</button></div>`);checkImpMonth()}
-function checkImpMonth(){const v=$('#iMon')&&$('#iMon').value,w=$('#iWarn');if(!v||!w)return;const[y,m]=v.split('-').map(Number),d=new Date(y,m-1,1),n=new Date(y,m,0).getDate(),p=pendingImport;
- w.textContent=p.firstWd&&WDS.includes(p.firstWd)&&WDS[d.getDay()]!==p.firstWd?`In the sheet, day 1 is a ${p.firstWd}; in this month it is a ${WDS[d.getDay()]}. Check the month.`:n!==p.nd?`The sheet has ${p.nd} days; this month has ${n}.`:''}
-function doImport(){const p=pendingImport,ym=$('#iMon').value,upd=$('#iUpd').checked,rp=$('#iRep').checked;if(!p||!/^\d{4}-\d{2}$/.test(ym))return;snap();
- if($('#iCodes').checked)FULL_CODES.forEach(c=>ensureCode(c.c));
- const M=S.months[ym]=S.months[ym]||{},newCodes=[];let added=0,n=0;const norm=x=>String(x||'').replace(/[\s.]/g,'').toLowerCase();
- for(const d of p.docs){let st=S.staff.find(x=>d.emp&&String(x.emp)===d.emp)||S.staff.find(x=>norm(x.name)===norm(d.name));
-  if(!st){if(!upd)continue;st={id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),emp:d.emp,name:d.name,title:d.title,mob:d.mob};S.staff.push(st);added++}
-  else if(upd){st.name=d.name;if(d.title)st.title=d.title;if(d.emp)st.emp=d.emp;if(d.mob)st.mob=d.mob}
-  if(rp)delete M[st.id];
-  for(const day in d.sh){const c=d.sh[day];if(ensureCode(c))newCodes.push(c);(M[st.id]=M[st.id]||{})[day]=c;n++}}
- actNotes.push(`Imported Excel: ${n} shifts for ${p.docs.length} doctors into ${ym}`);S.cur=ym;pendingImport=null;close();render();markDirty();
- toast(`Imported ${n} shifts for ${p.docs.length} doctors into ${mName()}${added?` (${added} new doctors)`:''}${newCodes.length?`. New codes: ${newCodes.join(', ')}`:''}.`)}
-async function backupChosen(file){if(!file)return;let d;try{d=JSON.parse(await file.text());if(!d.config||!Array.isArray(d.config.staff))throw 0}catch(e){toast('That file is not a roster backup.');return}
- snap();const keep={};for(const k of ['text','logo','paras','hide','tab','dir','pin','publicView','lockedMonths','defMax'])if(S[k]!==undefined)keep[k]=S[k];
- const cur=S.cur,cm=(d.contacts&&d.contacts.m)||{};S={...JSON.parse(JSON.stringify(d.config)),...keep,cur,months:{}};S.lockedMonths=S.lockedMonths||[];
- for(const st of S.staff)st.mob=cm[st.id]||st.mob||'';
- for(const k in (d.sched||{})){const x=d.sched[k];const m=(x&&x.m)||{};for(const ym in m)(S.months[ym]=S.months[ym]||{})[x.staff]=JSON.parse(JSON.stringify(m[ym]))}
- const ms=Object.keys(S.months).sort();if(ms.length&&!S.months[S.cur])S.cur=ms[ms.length-1];
- close();render();markDirty();toast(`Backup loaded: ${S.staff.length} doctors, ${S.codes.length} shift codes${ms.length?`, shifts for ${ms.length} month${ms.length>1?'s':''}`:''}.`)}
-document.addEventListener('change',e=>{const t=e.target;if(t.id==='impX'||t.id==='impX2'){excelChosen(t.files[0]);t.value=''}else if(t.id==='impB')backupChosen(t.files[0]);else if(t.id==='iMon')checkImpMonth()});
-document.addEventListener('click',e=>{const t=e.target.closest('button');if(t&&t.id==='iGo')doImport()});
-
 // ---------- bulk add people from Excel
 let bulkRows=[],bulkOut=[];
 const PWCH='abcdefghjkmnpqrstuvwxyz23456789';
@@ -520,7 +246,7 @@ function uHostsField(u){if(!isOwner||hospIds().length<2)return '';const own=u.ho
 function uHosps(row,u){if(!isOwner){return u.hosps&&u.hosps.length?{hosps:u.hosps}:{}}const v=[...row.querySelectorAll('[data-uh]')].filter(c=>c.checked).map(c=>c.dataset.uh);return v.length?{hosps:v}:{}}
 
 // ----- menu layers
-const NAV_G={ann:'My work',ho:'Department',train:'My work',deskq:'Department',fair:'Insights',expiry:'Insights',clients:'Administration',errs:'Administration',fin:'Insights',pol:'My work',inc:'Department',equip:'Operations',kpi:'Insights',pfbv:'Insights',swaps:'My work',att:'Department',otpay:'Insights',clockq:'Administration',mreport:'Insights',backup:'Administration',group:'Insights',cssd:'Operations',msgs:'Department',mypt:'My work',home:'My work',roster:'My work',today:'My work',avail:'My work',leave:'My work',jobs:'Department',booking:'Department',patients:'Department',reports:'Department',er:'Department',beds:'Department',ot:'Department',stock:'Operations',buy:'Operations',stats:'Insights'};
+const NAV_G={comp:'Insights',risk:'Insights',audit:'Insights',claims:'Administration',codes:'Department',hk:'Operations',trans:'Operations',diet:'Operations',waste:'Operations',linen:'Operations',mrf:'Operations',vis:'Operations',badges:'Administration',svc:'Administration',dfee:'Administration',payroll:'Administration',myslip:'My work',ann:'My work',ho:'Department',train:'My work',deskq:'Department',fair:'Insights',expiry:'Insights',clients:'Administration',errs:'Administration',fin:'Insights',pol:'My work',inc:'Department',equip:'Operations',kpi:'Insights',pfbv:'Insights',swaps:'My work',att:'Department',otpay:'Insights',clockq:'Administration',mreport:'Insights',backup:'Administration',group:'Insights',cssd:'Operations',msgs:'Department',mypt:'My work',home:'My work',roster:'My work',today:'My work',avail:'My work',leave:'My work',jobs:'Department',booking:'Department',patients:'Department',reports:'Department',er:'Department',beds:'Department',ot:'Department',stock:'Operations',buy:'Operations',stats:'Insights'};
 function navGroups(N,btn){const order=['My work','Department','Operations','Insights'],g={};for(const x of N){let k=NAV_G[x[0]]||'Department';if(x[0]==='hr')k=role==='admin'||role==='hr'||role==='head'?'Operations':'My work';if(x[0]==='stock'&&role==='nurse')k='Department';(g[k]=g[k]||[]).push(x)}
  return order.filter(k=>g[k]).map((k,i)=>`<div class="sgrp"${i?'':' style="padding-top:8px"'}>${esc(L(k))}</div><nav class="snav">${g[k].map(btn).join('')}</nav>`).join('')}
 
@@ -533,7 +259,7 @@ const BED_CLS=['General','Private','ICU','NICU','Isolation','Observation'];
 const CL={er:{},erDone:{},beds:{},ot:{},bedsOk:0,erOk:0,otOk:0,erF:'',bedW:'',otDate:''};
 const iniOk=v=>/^[A-Za-z0-9؀-ۿ .\-]{1,12}$/.test(v);
 const mins=ms=>Math.max(0,Math.round((Date.now()-ms)/6e4));
-const dur=m=>m<60?m+' min':Math.floor(m/60)+' h '+String(m%60).padStart(2,'0');
+const dur=m=>m<60?m+' min':m<2880?Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')+' min':Math.floor(m/1440)+' d '+Math.floor(m%1440/60)+' h';
 const staffOpts=(sel,blank)=>`<option value="">${esc(blank||'—')}</option>${S.staff.map(s=>`<option value="${esc(s.id)}" ${s.id===sel?'selected':''}>${esc(s.name)}</option>`).join('')}`;
 const dot=c=>`<i class="cdot" style="background:${c}"></i>`;
 function clinAfter(sub,col){
@@ -695,4 +421,400 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
 Object.assign(AR,{'ER board':'لوحة الطوارئ','Beds':'الأسرّة','Operating theatre':'غرفة العمليات','My work':'عملي','Department':'القسم','Operations':'العمليات التشغيلية','Insights':'التحليلات','Administration':'الإدارة','Nurse':'ممرض/ة','Supplies':'المستلزمات','New patient':'مريض جديد','New ER patient':'مريض طوارئ جديد','Edit patient':'تعديل المريض','Resuscitation':'إنعاش','Emergent':'طارئ','Urgent':'عاجل','Less urgent':'أقل عجلة','Non-urgent':'غير عاجل','Closed today':'أُغلقت اليوم','Waiting':'انتظار','In treatment':'قيد العلاج','Observation':'ملاحظة','Start treatment':'بدء العلاج','Back to treatment':'العودة للعلاج','Close case':'إغلاق الحالة','Over target wait':'تجاوز وقت الانتظار','Initials or file no.':'الأحرف الأولى أو رقم الملف','Triage level':'مستوى الفرز','Main complaint':'الشكوى الرئيسية','Arrived by':'طريقة الوصول','Walk-in':'حضور مباشر','Ambulance':'إسعاف','Referral':'تحويل','Bay':'سرير الطوارئ','Outcome':'النتيجة','Discharged home':'خروج للمنزل','Admitted':'تنويم','To operating theatre':'إلى العمليات','Transferred':'تحويل لمستشفى آخر','Left without being seen':'غادر قبل الكشف','Deceased':'وفاة','Time in ER':'المدة في الطوارئ','All active':'كل الحالات النشطة','No active patients.':'لا توجد حالات نشطة.','Use initials or file number only. Do not type patient names.':'استخدم الأحرف الأولى أو رقم الملف فقط. لا تكتب اسم المريض.','Occupancy':'الإشغال','Available':'متاح','Occupied':'مشغول','Cleaning':'تنظيف','Maintenance':'صيانة','Reserved':'محجوز','All wards':'كل الأجنحة','Ward':'الجناح','Bed type':'نوع السرير','Add beds':'إضافة أسرّة','Admit patient':'تنويم مريض','Reserve':'حجز','Cancel reservation':'إلغاء الحجز','Discharge':'خروج','Clean, ready':'نظيف وجاهز','Back in service':'عاد للخدمة','Move to bed…':'نقل إلى سرير…','Move':'نقل','Edit bed':'تعديل السرير','Delete bed':'حذف السرير','Booking':'حجز','Rooms':'الغرف','Room':'الغرفة','Procedure':'الإجراء','Surgeon':'الجرّاح','Anaesthetist':'طبيب التخدير','Sign in':'تسجيل الدخول للعملية','Time out':'الوقفة الجراحية','Sign out':'الخروج من العملية','Start':'بدء','Finish':'إنهاء','Free all day':'متاحة طوال اليوم','In surgery':'في العملية','Expiry':'انتهاء الصلاحية','Expiry date':'تاريخ الانتهاء','Batch':'التشغيلة','Batch / lot no.':'رقم التشغيلة','Expired':'منتهي','Write off':'إتلاف','Also works at':'يعمل أيضاً في'});
 
 function hrDeptFix(){if(hrDeptFix.done||role!=='admin')return;hrDeptFix.done=1;for(const sid in ERP.hr){const st=S.staff.find(x=>x.id===sid);const dp=(st&&st.dept)||'';if((ERP.hr[sid].dept||'')!==dp)fb.updateDoc(fb.doc(fs,HP('hrrec'),sid),{dept:dp}).catch(e=>console.warn('hrdept',e))}}
+
+// ---------- v22: users grouped by role, roles & permissions per role
+const ROLE_ORDER=['admin','head','employee','nurse','reception','hr','store','pharm','maint','quality','fin','support','viewer'];
+const rKey=u=>u.crole&&cRole(u.crole)?'c_'+u.crole:(u.role||'viewer');
+const rLabel=k=>k.startsWith('c_')?((cRole(k.slice(2))||{}).name||k):((BASE_ROLES.find(b=>b[0]===k)||[])[1]||roleName(k));
+let uRoleF='';
+function groupUsersDOM(){const list=$('#ov .uplist');if(!list)return;const items=[...list.querySelectorAll('.upi')];if(!items.length)return;
+ const keyOf=el=>{const b=el.querySelector('[data-usel]');const u=b&&usersList[b.dataset.usel];return u?rKey(u):'viewer'};
+ const ord=k=>{const i=ROLE_ORDER.indexOf(k);return i<0?50:i};const groups={};items.forEach(el=>{const k=keyOf(el);el.dataset.r=k;(groups[k]=groups[k]||[]).push(el)});
+ const keys=Object.keys(groups).sort((a,b)=>ord(a)-ord(b)||a.localeCompare(b));list.innerHTML='';
+ for(const k of keys){const h=document.createElement('div');h.className='uph';h.dataset.urh=k;h.innerHTML=`${esc(L(rLabel(k)))} <span>${groups[k].length}</span>`;list.appendChild(h);groups[k].forEach(el=>list.appendChild(el))}
+ const ch=document.createElement('div');ch.className='uchips';ch.innerHTML=[['',L('All')+' '+items.length],...keys.map(k=>[k,L(rLabel(k))+' '+groups[k].length])].map(([k,l])=>`<button type="button" class="uchip ${uRoleF===k?'on':''}" data-urole="${esc(k)}">${esc(l)}</button>`).join('');list.parentNode.insertBefore(ch,list);uFilter()}
+function uFilter(){document.querySelectorAll('#ov .upi').forEach(el=>{const q=($('#uSearch')||{}).value||'';el.hidden=(uRoleF&&el.dataset.r!==uRoleF)||(q&&!(el.dataset.q||'').includes(q.toLowerCase()))});document.querySelectorAll('#ov .uph').forEach(h=>{h.hidden=!document.querySelector(`#ov .upi[data-r="${h.dataset.urh}"]:not([hidden])`)})}
+const _usersModal=usersModal;usersModal=function(){_usersModal.apply(this,arguments);groupUsersDOM()};
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='uSearch')setTimeout(uFilter,0)});
+
+const PERM_LAYERS=[['My work',['today','avail']],['Department',['leave','jobs','booking','er','beds','ot']],['Operations',['hr']]];
+const ALWAYS={head:['Dashboard','Roster','My file','Supply requests','Purchase requests'],employee:['Dashboard','Roster','My file','Leave','Jobs','Patients','Reports'],nurse:['Dashboard','Roster','Jobs','Supplies'],reception:['Dashboard','Roster','Front desk'],hr:['Dashboard','Roster','Staff records','Applicants'],store:['Dashboard','Roster','Inventory','Purchasing','Suppliers'],maint:['Dashboard','Roster','Inventory','Purchasing'],viewer:['Roster']};
+let permSel='head';
+function permUI(){const cols=rolesCols();if(!cols.some(c=>c[0]===permSel))permSel=cols[0][0];
+ return `<div class="uchips">${cols.map(([k,l])=>`<button type="button" class="uchip ${k===permSel?'on':''}" data-prole="${esc(k)}">${esc(L(l))}</button>`).join('')}</div>
+ ${cols.map(([k,l,c])=>{const on=PERMS.filter(([pk])=>perm(k,pk)).length,base=c?c.base:k;return `<div class="ppane" data-ppane="${esc(k)}" ${k===permSel?'':'hidden'}>
+  <div class="pph"><b>${esc(L(l))}</b><span class="mut">${c?esc(L('Based on'))+': '+esc(L(roleName(c.base)))+' · ':''}<span data-pcnt>${on}</span> ${esc(L('of'))} ${PERMS.length} ${esc(L('on'))}</span>${c?`<button type="button" class="link danger" data-rdel="${esc(c.id)}">${esc(L('Remove'))}</button>`:''}</div>
+  ${(ALWAYS[base]||[]).length?`<p class="hint" style="margin:4px 0 8px">${esc(L('Always included'))}: ${(ALWAYS[base]||[]).map(x=>esc(L(x))).join(' · ')}</p>`:''}
+  ${PERM_LAYERS.map(([g,keys])=>`<div class="sgrp" style="padding-left:0">${esc(L(g))}</div>${keys.map(pk=>{const p=PERMS.find(x=>x[0]===pk);return p?`<label class="prow"><span>${esc(L(p[1]))}</span><input type="checkbox" class="tgl" data-perm="${esc(k)}.${pk}" ${perm(k,pk)?'checked':''} aria-label="${esc(l+': '+p[1])}"></label>`:''}).join('')}`).join('')}</div>`}).join('')}`}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-urole],[data-prole]');if(!t)return;
+ if(t.dataset.urole!==undefined){uRoleF=t.dataset.urole;document.querySelectorAll('#ov [data-urole]').forEach(b=>b.classList.toggle('on',b===t));uFilter();return}
+ permSel=t.dataset.prole;document.querySelectorAll('#ov [data-prole]').forEach(b=>b.classList.toggle('on',b===t));document.querySelectorAll('#ov [data-ppane]').forEach(p=>p.hidden=p.dataset.ppane!==permSel)});
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.perm){const p=t.closest('.ppane');if(p)p.querySelector('[data-pcnt]').textContent=p.querySelectorAll('[data-perm]:checked').length}});
+Object.assign(AR,{'Always included':'مشمول دائماً','of':'من','on':'مفعّل','All':'الكل'});
+// person pane: sections and "can open" list that follows the role
+const PERM_PAGE={today:'Today',avail:'Availability',leave:'Approve leave',jobs:'Manage jobs',booking:'Appointments',er:'ER board',beds:'Beds',ot:'Operating theatre',hr:'Department staff records'};
+function accessFor(k){if(k==='admin')return [L('Everything in this hospital')];const base=k.startsWith('c_')?((cRole(k.slice(2))||{}).base||'viewer'):k;return [...new Set([...(ALWAYS[base]||[]),...PERMS.filter(([pk])=>perm(k,pk)).map(([pk])=>PERM_PAGE[pk]||pk)])].map(x=>L(x))}
+function accessHTML(k){return `<div class="usec">${esc(L('Can open'))} <span class="mut">· ${esc(L(rLabel(k)))}</span></div><div class="achips">${accessFor(k).map(x=>`<span class="achip">${esc(x)}</span>`).join('')}</div><p class="hint" style="margin:6px 0 0">${esc(L('Change what a role can open in Hospital setup → Roles & permissions.'))}</p>`}
+function decoratePeople(){document.querySelectorAll('#ov .upd').forEach(p=>{if(p.dataset.dec)return;p.dataset.dec=1;const row=p.querySelector('.urow');const u=usersList[row.dataset.uid]||{};
+ const f=p.querySelector('.ufields');if(f){f.insertAdjacentHTML('beforebegin',`<div class="usec">${esc(L('Role and department'))}</div>`);f.insertAdjacentHTML('afterend',`<div class="uacc">${accessHTML(rKey(u))}</div>`)}
+ const ed=p.querySelector('.ued');if(ed)ed.insertAdjacentHTML('beforebegin',`<div class="usec">${esc(L('Roster editing'))}</div>`);
+ const ac=p.querySelector('.uact');if(ac)ac.insertAdjacentHTML('beforebegin',`<div class="usec">${esc(L('Account'))}</div>`)})}
+const _gU=groupUsersDOM;groupUsersDOM=function(){_gU();decoratePeople()};
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.u==='role'){const p=t.closest('.upd'),a=p&&p.querySelector('.uacc');if(a)a.innerHTML=accessHTML(t.value)}});
+Object.assign(AR,{'Can open':'يمكنه فتح','Role and department':'الدور والقسم','Roster editing':'تعديل الجدول','Account':'الحساب','Everything in this hospital':'كل شيء في هذا المستشفى','Change what a role can open in Hospital setup → Roles & permissions.':'غيّر ما يفتحه كل دور من إعداد المستشفى ← الأدوار والصلاحيات.','Approve leave':'اعتماد الإجازات','Manage jobs':'إدارة الوظائف','Appointments':'المواعيد','Department staff records':'سجلات موظفي القسم','Doctor':'طبيب'});
+
+
+// ---------- v23: clean dashboard look, search, page subtitles, staffing chart
+Object.assign(IC,{search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'});
+const PAGE_SUB={risk:'Likelihood and impact, treatment plans and review dates',audit:'Audit plan, findings and corrective actions',claims:'Track insurance claims, approvals, rejections and payments',comp:'Standards and regulations, what the system covers and what is left',codes:'Call a code and log the response',hk:'Cleaning rounds and bed turnaround',trans:'Porter and ambulance requests',diet:'Meal type per bed and the kitchen list',waste:'Bags, weights and contractor pickups',linen:'Clean and dirty linen per ward',mrf:'Where each paper file is',vis:'Visitor passes and who is inside',badges:'Print badges with a QR check',svc:'Services, packages and VAT',dfee:"Each doctor's share of payments, approved monthly",payroll:'Monthly salaries, GOSI and bank file',myslip:'Payslips',ann:'Notices from management',ho:'SBAR handover between shifts, initials only',train:'CME hours, licences and life-support courses',deskq:'Patients scan this at reception to check in',fair:'Nights, weekends and holidays per doctor',expiry:'Licences, policies, equipment service and stock in one place',clients:'Client hospitals, plans and trial requests',errs:'Problems users met on the site',fin:'Receipts, VAT and insurer receivable for any period',pol:'Read and sign the current versions',inc:'Report, investigate and close safety events',equip:'Report and fix breakdowns, plan servicing',kpi:'Live numbers against your targets',pfbv:'Ratings and comments after visits',swaps:'Offer a shift, colleagues take it, the manager approves',att:'Clock in and out by QR code, compared with the roster',otpay:'Hours over the contract, times the rate, for payroll',clockq:'Show at the department entrance',mreport:'One-page summary for management, ready to print or save as PDF',backup:'Download a full copy of this hospital and put it back if something goes wrong',group:'Every branch side by side',cssd:'Instrument sets, autoclave cycles and expiry',msgs:'Questions from patients, with replies',mypt:'Your upcoming visits and admitted patients',home:'Your day at a glance',roster:'Plan and publish the monthly duty roster',today:'Who is working today and tomorrow',avail:'Part-time availability and approvals',leave:'Leave requests and balances',jobs:'Open positions and applicants',booking:'Appointments, check-in and queue',patients:'Patients seen by doctors',reports:'Medical reports',stats:'Staffing, bookings and trends',hr:'Contracts, licences and attendance',stock:'Stock levels, batches and expiry',buy:'Purchase requests, orders and suppliers',er:'Live emergency department board',beds:'Ward and bed status',ot:'Theatre bookings by room'};
+Object.assign(AR,{'Search anything':'ابحث عن أي شيء','Pages':'الصفحات','People':'الأشخاص','Staffing this month':'التغطية هذا الشهر','Doctors on duty each day':'عدد الأطباء المناوبين كل يوم','Today':'اليوم','Past':'مضت','Coming':'قادمة','No results':'لا توجد نتائج'});
+for(const k in PAGE_SUB)if(!AR[PAGE_SUB[k]])AR[PAGE_SUB[k]]=AR[PAGE_SUB[k]]||PAGE_SUB[k];
+const searchBox=()=>navList().length?`<div class="tsearch" role="search"><span class="tsi">${ic('search')}</span><input id="gSearch" type="search" autocomplete="off" placeholder="${esc(L('Search anything'))}" aria-label="${esc(L('Search anything'))}"><kbd class="hidem">Ctrl K</kbd><div class="tsr" id="gRes" hidden></div></div>`:'';
+const _topHTML=topHTML;topHTML=function(){const h=_topHTML();const i=h.indexOf('</h2>');return i<0?h:h.slice(0,i+5)+searchBox()+h.slice(i+5)};
+function gResults(q){q=q.trim().toLowerCase();if(!q)return [];const out=[];
+ for(const[k,i,l]of navList()){const t=k==='roster'?T('tab_roster'):L(l);if(t.toLowerCase().includes(q)||l.toLowerCase().includes(q))out.push({g:'Pages',t,v:k,i})}
+ const adm=isAdmin()?[['usersBtn','Users'],['setupBtn','Hospital setup'],['setBtn','Settings'],['logBtn','Activity log']]:[];for(const[id,l]of adm)if(L(l).toLowerCase().includes(q)||l.toLowerCase().includes(q))out.push({g:'Pages',t:L(l),btn:id,i:'gear'});
+ for(const s of S.staff)if(s.name.toLowerCase().includes(q))out.push({g:'People',t:s.name,sid:s.id,i:'user',sub:deptName(s.dept)});
+ return out.slice(0,9)}
+function gShow(){const inp=$('#gSearch'),box=$('#gRes');if(!inp||!box)return;const R=gResults(inp.value);if(!inp.value.trim()){box.hidden=true;return}
+ box.hidden=false;box.innerHTML=R.length?['Pages','People'].map(g=>{const r=R.filter(x=>x.g===g);return r.length?`<div class="tsg">${esc(L(g))}</div>`+r.map(x=>`<button type="button" class="tsx" data-gv="${esc(x.v||'')}" data-gb="${esc(x.btn||'')}" data-gs="${esc(x.sid||'')}">${ic(x.i)}<span>${esc(x.t)}${x.sub?` <small class="mut">${esc(x.sub)}</small>`:''}</span></button>`).join(''):''}).join(''):`<p class="hint" style="padding:10px">${esc(L('No results'))}</p>`}
+function gGo(b){const v=b.dataset.gv,id=b.dataset.gb,sid=b.dataset.gs;$('#gRes').hidden=true;$('#gSearch').value='';
+ if(v){const n=document.querySelector(`.side [data-view="${v}"]`);if(n)n.click();else{view=v;render()}return}
+ if(id){const n=document.getElementById(id);if(n)n.click();return}
+ if(sid){if((role==='admin'||role==='hr')&&navList().some(x=>x[0]==='hr')){ERP.hrSel=sid;const n=document.querySelector('.side [data-view="hr"]');if(n)n.click()}else{const n=document.querySelector('.side [data-view="roster"]');if(n)n.click();setTimeout(()=>{const r=document.querySelector(`[data-sid="${sid}"],[data-staff="${sid}"]`);if(r)r.scrollIntoView({block:'center'})},300)}}}
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='gSearch')gShow()});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){const i=$('#gSearch');if(i){e.preventDefault();i.focus()}}
+ if(e.target&&e.target.id==='gSearch'){const bs=[...document.querySelectorAll('#gRes .tsx')];if(e.key==='Enter'&&bs[0]){e.preventDefault();gGo(bs[0])}if(e.key==='Escape'){e.target.value='';gShow()}}});
+document.addEventListener('click',e=>{const b=e.target.closest('.tsx');if(b){gGo(b);return}if(!e.target.closest('.tsearch')){const r=$('#gRes');if(r)r.hidden=true}});
+
+function staffChart(){const [y,m]=S.cur.split('-').map(Number),n=new Date(y,m,0).getDate(),td=isoD(new Date());const D=[];
+ for(let d=1;d<=n;d++){const ds=`${S.cur}-${String(d).padStart(2,'0')}`,by=dutyFor(ds);D.push({ds,d,c:Object.values(by).filter(g=>WORK_CATS(g.code)).reduce((s,g)=>s+g.list.length,0)})}
+ const mx=Math.max(1,...D.map(x=>x.c)),top=Math.max(4,Math.ceil(mx/2)*2);const ticks=[top,top/2,0];
+ return `<section class="band"><div class="hcard chartc"><div class="chh"><div><h3>${esc(L('Staffing this month'))}</h3><p class="hint" style="margin:2px 0 0">${esc(L('Doctors on duty each day'))} · ${esc(mName())}</p></div><div class="lgd"><span><i class="lgt"></i>${esc(L('Today'))}</span><span><i class="lgp"></i>${esc(L('Past'))}</span><span><i class="lgo"></i>${esc(L('Coming'))}</span></div></div>
+ <div class="chart"><div class="chy">${ticks.map(t=>`<span>${t}</span>`).join('')}</div><div class="chb">${D.map(x=>`<div class="chc" title="${esc(fmtDate(x.ds))}: ${x.c}"><i class="${x.ds===td?'now':x.ds<td?'past':''}" style="height:${Math.round(x.c/top*100)}%"></i><small>${x.d%5===1||x.ds===td?x.d:''}</small></div>`).join('')}</div></div></div></section>`}
+const _render=render;render=function(){_render.apply(this,arguments);try{if(screen!=='app')return;const h=document.querySelector('.modp .modh h2');if(h&&!h.nextElementSibling?.classList?.contains('psub')&&PAGE_SUB[view]){h.insertAdjacentHTML('afterend',`<p class="psub">${esc(L(PAGE_SUB[view]))}</p>`);const w=document.createElement('div');w.className='ptw';h.parentNode.insertBefore(w,h);w.appendChild(h);w.appendChild(w.nextElementSibling)}
+ if(view==='home'&&(role==='admin'||role==='head')&&!$('.chartc')){const g=document.querySelector('.mainc .kgrid');const sec=g&&g.closest('section');if(sec)sec.insertAdjacentHTML('afterend',staffChart())}}catch(e){console.warn('v23',e)}};
+
+
+// ---------- v24: sign-in page, staff data table with saved views
+Object.assign(IC,{lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',filter:'<path d="M3 5h18M6 12h12M10 19h4"/>',cols:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/>',sort:'<path d="m8 9 4-4 4 4M8 15l4 4 4-4"/>',plus:'<path d="M12 5v14M5 12h14"/>',idc:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M14 10h4M14 14h4M6 16c.5-1.5 1.7-2 3-2s2.5.5 3 2"/>'});
+Object.assign(AR,{'Welcome back!':'مرحباً بعودتك!','Sign in to see your roster, requests and team.':'سجّل الدخول لرؤية جدولك وطلباتك وفريقك.','Your roster, under control.':'جدولك تحت السيطرة.','Shifts, leave, part-time availability and approvals in one place.':'المناوبات والإجازات وتوفر الدوام الجزئي والموافقات في مكان واحد.','New here?':'جديد هنا؟','Show password':'إظهار كلمة المرور','All staff':'كل الموظفين','Part-timers':'الدوام الجزئي','Full-time':'دوام كامل','Part-time':'دوام جزئي','Expiring licences':'رخص قاربت على الانتهاء','New view':'عرض جديد','Filters':'التصفية','Columns':'الأعمدة','Not grouped':'بدون تجميع','Group by department':'تجميع حسب القسم','Group by type':'تجميع حسب نوع الدوام','Name':'الاسم','Type':'النوع','Contract':'العقد','SCFHS licence':'رخصة الهيئة','Shifts':'المناوبات','Hours':'الساعات','Overtime':'ساعات إضافية','selected':'محدد','Clear':'مسح','Expired':'منتهية','Within 60 days':'خلال 60 يوماً','Licence status':'حالة الرخصة','Save view':'حفظ العرض','View name':'اسم العرض','Open profile':'فتح الملف','Leave days':'أيام الإجازة'});
+
+// ----- sign-in
+function loginPage(){return `<main class="lgn2"><div class="lg2card">
+ <div class="lg2brand"><img src="${logo()}" alt=""><b>${T('title')}</b></div>
+ <h1>${esc(L('Welcome back!'))}</h1><p class="lg2sub">${esc(L('Sign in to see your roster, requests and team.'))}</p>
+ <form id="loginF" class="gf"><label class="ifl2"><span class="sr-only">Employee ID, email or mobile</span>${ic('idc')}<input id="gId" autocomplete="username" inputmode="text" required placeholder="${esc(L('Employee ID, email or mobile'))}"></label>
+ <label class="ifl2"><span class="sr-only">Password</span>${ic('lock')}<input id="gPw" type="password" autocomplete="current-password" required placeholder="${esc(L('Password'))}"><button type="button" class="eyeb" id="pwEye" aria-label="${esc(L('Show password'))}">${ic('eye')}</button></label>
+ <p class="gerr" id="gErr" role="alert">${esc(gateMsg)}</p><button class="pri lg2btn" id="gGo">Sign in</button></form>
+ <button type="button" class="link lg2fg" id="fgPw">${esc(L('Forgot your password?'))}</button><p class="hint lg2fgm" id="fgMsg" hidden>${esc(L('Ask the admin to reset it to your employee ID.'))}</p>
+ <div class="lg2foot"><p>${esc(L('Not registered yet?'))} <button type="button" class="link" id="toSignup">${esc(L('Apply for part-time work'))}</button></p><p>${esc(L('Patient?'))} <button type="button" class="link" id="toBook">${esc(L('Book a doctor visit'))}</button></p>
+ <div class="lg2tiny"><button class="link" id="toSetup">Setting up a new roster?</button>${langBtn()}<span class="ver">${APPV}</span></div></div></div></main><div id="meBar"></div>`}
+document.addEventListener('click',e=>{if(e.target.closest('#fgPw')){const m=$('#fgMsg');if(m)m.hidden=!m.hidden}});
+Object.assign(AR,{'Choose a shift…':'اختر مناوبة…','Forgot your password?':'نسيت كلمة المرور؟','Ask the admin to reset it to your employee ID.':'اطلب من المسؤول إعادة تعيينها إلى رقمك الوظيفي.','Not registered yet?':'لست مسجلاً بعد؟','Patient?':'مريض؟','Apply for part-time work':'قدّم على عمل بدوام جزئي','Book a doctor visit':'احجز موعداً مع طبيب'});
+document.addEventListener('click',e=>{const b=e.target.closest('#pwEye');if(!b)return;const i=$('#gPw');i.type=i.type==='password'?'text':'password';b.classList.toggle('on',i.type==='text')});
+
+// ----- staff data table
+const TCOLS=[['name','Name'],['dept','Department'],['type','Type'],['con','Contract'],['lic','SCFHS licence'],['bls','BLS'],['acls','ACLS'],['shifts','Shifts'],['hrs','Hours'],['ot','Overtime'],['lv','Leave days']];
+const TDEF=['name','dept','type','con','lic','bls','shifts','hrs','ot'];
+const BUILT=[['all','All staff',{}],['pt','Part-timers',{type:'pt'}],['ft','Full-time',{type:'ft'}],['exp','Expiring licences',{exp:'soon'}]];
+let myViews=[];try{myViews=JSON.parse(localStorage.getItem('hmg_views')||'[]')}catch(e){}
+const saveViews=()=>{try{localStorage.setItem('hmg_views',JSON.stringify(myViews))}catch(e){}};
+ERP.tv={view:'all',f:{},cols:[...TDEF],sort:['name',1],grp:'',sel:new Set(),showF:false,showC:false,q:''};
+function tvRows(){const hd=role==='head'&&can('hr');const base=hd?S.staff.filter(s=>(myDept()&&s.dept===myDept())||s.id===myStaff):S.staff;const f=ERP.tv.f,q=(ERP.tv.q||'').toLowerCase();
+ return base.map(s=>{const r=ERP.hr[s.id]||{},a=attend(s.id,S.cur),ex=['licExp','blsExp','aclsExp'].map(k=>daysTo(r[k])).filter(x=>x!=null);return{s,id:s.id,name:s.name,title:s.title||'',dept:deptName(s.dept),type:s.pt?'Part-time':'Full-time',con:r.conType||'',lic:r.licExp||'',bls:r.blsExp||'',acls:r.aclsExp||'',shifts:a.shifts||0,hrs:a.hrs||0,ot:a.base?a.ot:0,lv:a.lv||0,minExp:ex.length?Math.min(...ex):null}})
+  .filter(x=>(!f.dept||x.s.dept===f.dept)&&(!f.type||(f.type==='pt')===!!x.s.pt)&&(!f.exp||(x.minExp!=null&&(f.exp==='gone'?x.minExp<0:x.minExp<=60)))&&(!q||(x.name+' '+x.title+' '+x.dept).toLowerCase().includes(q)))
+  .sort((a,b)=>{const[k,d]=ERP.tv.sort;const va=a[k],vb=b[k];return (typeof va==='number'?va-vb:String(va||'~').localeCompare(String(vb||'~')))*d})}
+const avIni=n=>String(n||'?').replace(/^dr\.?\s*/i,'').split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase();
+const avHue=n=>{let h=0;for(const c of String(n))h=(h*31+c.charCodeAt(0))%360;return h};
+function expCell(d){if(!d)return '<span class="mut">—</span>';const n=daysTo(d);return `<span class="${n<0?'warnt':''}">${esc(fmtDate(d))}</span>${n<0?` <span class="xbad">${esc(L('Expired'))}</span>`:n<=60?` <small class="warnt">${n} d</small>`:''}`}
+function tvCell(k,x){switch(k){case'name':return `<span class="tvn"><span class="tva" style="--h:${avHue(x.name)}">${esc(avIni(x.name))}</span><span><b>${esc(x.name)}</b>${x.title?`<small>${esc(x.title)}</small>`:''}</span></span>`;
+ case'type':return x.type==='Part-time'?pill('ap-pending','Part-time'):esc(L('Full-time'));case'lic':case'bls':case'acls':return expCell(x[k]);case'ot':return x.ot>0?`<b class="warnt">+${x.ot}</b>`:x.ot<0?`<span class="mut">${x.ot}</span>`:'0';default:return esc(String(x[k]??''))}}
+function staffTableHTML(){const tv=ERP.tv,R=tvRows(),cols=TCOLS.filter(c=>tv.cols.includes(c[0])),mgr=role==='admin'||role==='hr';const allSel=R.length&&R.every(x=>tv.sel.has(x.id));
+ const tabs=`<div class="tvtabs" role="tablist">${BUILT.map(([id,l])=>`<button type="button" role="tab" class="tvt ${tv.view===id?'on':''}" data-tvv="${id}">${ic('lock')}${esc(L(l))}</button>`).join('')}${myViews.map(v=>`<button type="button" role="tab" class="tvt ${tv.view===v.id?'on':''}" data-tvv="${esc(v.id)}">${esc(v.name)}<span class="tvx" data-tvdel="${esc(v.id)}" aria-label="${esc(L('Remove'))}">×</span></button>`).join('')}<button type="button" class="tvt tvnew" id="tvNew">${ic('plus')}${esc(L('New view'))}</button></div>`;
+ const grp=tv.grp==='dept'?x=>x.dept||'—':tv.grp==='type'?x=>L(x.type):null;let body='';
+ const row=x=>`<tr data-tvr="${esc(x.id)}" class="${tv.sel.has(x.id)?'sel':''}"><td class="tvc"><input type="checkbox" data-tvs="${esc(x.id)}" ${tv.sel.has(x.id)?'checked':''} aria-label="${esc(x.name)}"></td>${cols.map(([k])=>`<td>${tvCell(k,x)}</td>`).join('')}</tr>`;
+ if(grp){const G={};R.forEach(x=>(G[grp(x)]=G[grp(x)]||[]).push(x));body=Object.keys(G).sort().map(g=>`<tr class="tvg"><td colspan="${cols.length+1}">${esc(g)} <span class="mut">${G[g].length}</span></td></tr>`+G[g].map(row).join('')).join('')}else body=R.map(row).join('');
+ const deps=S.depts||[];
+ return pageWrap('Staff records',`<button id="tvSave">${esc(L('Save view'))}</button>${mgr?`<button id="hrCsv">${ic('dl')}${esc(L('Overtime'))} CSV</button>`:''}`,
+ `${tabs}<div class="tvbar"><button type="button" class="tvdark ${tv.showF?'on':''}" id="tvF">${ic('filter')}${esc(L('Filters'))}${Object.values(tv.f).filter(Boolean).length?` <span class="tvb">${Object.values(tv.f).filter(Boolean).length}</span>`:''}</button>
+  <select id="tvG" aria-label="Group"><option value="">${esc(L('Not grouped'))}</option><option value="dept" ${tv.grp==='dept'?'selected':''}>${esc(L('Group by department'))}</option><option value="type" ${tv.grp==='type'?'selected':''}>${esc(L('Group by type'))}</option></select>
+  <input type="search" id="tvQ" placeholder="${esc(L('Search staff'))}" value="${esc(tv.q)}"><span class="grow"></span>
+  <div class="tvcolw"><button type="button" id="tvC">${ic('cols')}${esc(L('Columns'))}</button>${tv.showC?`<div class="tvpop">${TCOLS.map(([k,l])=>`<label><input type="checkbox" data-tvcol="${k}" ${tv.cols.includes(k)?'checked':''} ${k==='name'?'disabled':''}>${esc(L(l))}</label>`).join('')}</div>`:''}</div></div>
+ ${tv.showF?`<div class="tvfil"><label>${esc(L('Department'))}<select data-tvf="dept"><option value="">${esc(L('All'))}</option>${deps.map(d=>`<option value="${esc(d.id)}" ${tv.f.dept===d.id?'selected':''}>${esc(d.name)}</option>`).join('')}</select></label><label>${esc(L('Type'))}<select data-tvf="type"><option value="">${esc(L('All'))}</option><option value="ft" ${tv.f.type==='ft'?'selected':''}>${esc(L('Full-time'))}</option><option value="pt" ${tv.f.type==='pt'?'selected':''}>${esc(L('Part-time'))}</option></select></label><label>${esc(L('Licence status'))}<select data-tvf="exp"><option value="">${esc(L('All'))}</option><option value="soon" ${tv.f.exp==='soon'?'selected':''}>${esc(L('Within 60 days'))}</option><option value="gone" ${tv.f.exp==='gone'?'selected':''}>${esc(L('Expired'))}</option></select></label><button type="button" class="link" id="tvClr">${esc(L('Clear'))}</button></div>`:''}
+ ${tv.sel.size?`<div class="tvselbar"><b>${tv.sel.size}</b> ${esc(L('selected'))}<button type="button" id="tvExp">${ic('dl')}CSV</button><button type="button" class="link" id="tvNone">${esc(L('Clear'))}</button></div>`:''}
+ <div class="tvwrap"><table class="tvtab"><thead><tr><th class="tvc"><input type="checkbox" id="tvAll" ${allSel?'checked':''} aria-label="${esc(L('All'))}"></th>${cols.map(([k,l])=>`<th><button type="button" class="tvh ${tv.sort[0]===k?'on':''}" data-tvsort="${k}">${esc(L(l))}${tv.sort[0]===k?(tv.sort[1]>0?' ↑':' ↓'):ic('sort')}</button></th>`).join('')}</tr></thead><tbody>${body||`<tr><td colspan="${cols.length+1}" class="hint" style="padding:18px">${esc(L('No results'))}</td></tr>`}</tbody></table></div>
+ <p class="hint">${R.length} · ${esc(mName())}</p>`)}
+function tvCsv(ids){const R=tvRows().filter(x=>!ids||ids.has(x.id)),cols=TCOLS.filter(c=>ERP.tv.cols.includes(c[0]));const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
+ const csv=[cols.map(c=>q(c[1])).join(','),...R.map(x=>cols.map(([k])=>q(k==='type'?x.type:x[k])).join(','))].join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));a.download=`staff-${S.cur}.csv`;a.click()}
+const _hrHTML2=hrHTML;hrHTML=function(){if(!ERP.hrOk)return _hrHTML2();const mgr=role==='admin'||role==='hr',hd=role==='head'&&can('hr');if((mgr||hd)&&ERP.hrMode!=='profile')return staffTableHTML();const h=_hrHTML2();return (mgr||hd)?h.replace('<div class="modacts">',`<div class="modacts"><button id="hrBack">← ${esc(L('All staff'))}</button>`):h};
+function tvSet(fn){fn(ERP.tv);render()}
+document.addEventListener('click',e=>{if(screen!=='app'||view!=='hr')return;const t=e.target;
+ const del=t.closest('[data-tvdel]');if(del){e.stopPropagation();myViews=myViews.filter(v=>v.id!==del.dataset.tvdel);saveViews();tvSet(tv=>{if(tv.view===del.dataset.tvdel)tv.view='all'});return}
+ const v=t.closest('[data-tvv]');if(v){const id=v.dataset.tvv,b=BUILT.find(x=>x[0]===id),m=myViews.find(x=>x.id===id);tvSet(tv=>{tv.view=id;if(b){tv.f={...b[2]};tv.grp=''}else if(m){tv.f={...m.f};tv.cols=[...m.cols];tv.sort=[...m.sort];tv.grp=m.grp||''}tv.sel.clear()});return}
+ const s=t.closest('[data-tvsort]');if(s){const k=s.dataset.tvsort;tvSet(tv=>{tv.sort=tv.sort[0]===k?[k,-tv.sort[1]]:[k,1]});return}
+ const btn=t.closest('button');const id=btn&&btn.id;
+ if(id==='tvF'){tvSet(tv=>tv.showF=!tv.showF);return}if(id==='tvC'){tvSet(tv=>tv.showC=!tv.showC);return}
+ if(id==='tvClr'){tvSet(tv=>{tv.f={};tv.view='all'});return}if(id==='tvNone'){tvSet(tv=>tv.sel.clear());return}
+ if(id==='tvExp'){tvCsv(ERP.tv.sel);return}if(id==='hrBack'){ERP.hrMode='table';render();return}
+ if(id==='tvNew'||id==='tvSave'){modal(`<h3>${esc(L('Save view'))}</h3><label class="pl">${esc(L('View name'))}<input id="tvN" maxlength="30" placeholder="ER doctors"></label><p class="hint">Saves the current filters, columns, sorting and grouping on this device.</p><div class="bar"><button id="x">${esc(L('Cancel'))}</button><button class="pri" id="tvNOk">${esc(L('Save'))}</button></div>`);setTimeout(()=>$('#tvN')&&$('#tvN').focus(),50);return}
+ if(id==='tvNOk'){const n=$('#tvN').value.trim();if(!n){toast(L('Enter a name.'));return}const tv=ERP.tv,nv={id:'v'+Date.now().toString(36),name:n,f:{...tv.f},cols:[...tv.cols],sort:[...tv.sort],grp:tv.grp};myViews.push(nv);saveViews();tv.view=nv.id;close();render();return}
+ if(t.closest('.tvcolw')||t.closest('.tvc'))return;if(ERP.tv.showC&&!t.closest('.tvpop')){ERP.tv.showC=false;render();return}
+ const r=t.closest('[data-tvr]');if(r){ERP.hrSel=r.dataset.tvr;ERP.hrMode='profile';render();scrollTo(0,0)}},true);
+document.addEventListener('change',e=>{if(screen!=='app'||view!=='hr')return;const t=e.target;
+ if(t.dataset.tvs){const tv=ERP.tv;t.checked?tv.sel.add(t.dataset.tvs):tv.sel.delete(t.dataset.tvs);render();return}
+ if(t.id==='tvAll'){const tv=ERP.tv,R=tvRows();t.checked?R.forEach(x=>tv.sel.add(x.id)):tv.sel.clear();render();return}
+ if(t.dataset.tvcol){const tv=ERP.tv,k=t.dataset.tvcol;tv.cols=t.checked?TCOLS.map(c=>c[0]).filter(c=>tv.cols.includes(c)||c===k):tv.cols.filter(c=>c!==k);render();return}
+ if(t.dataset.tvf){tvSet(tv=>{tv.f={...tv.f,[t.dataset.tvf]:t.value};tv.view=''});return}
+ if(t.id==='tvG'){tvSet(tv=>tv.grp=t.value);return}});
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='tvQ'){ERP.tv.q=e.target.value;const p=e.target.selectionStart;render();const i=$('#tvQ');if(i){i.focus();i.setSelectionRange(p,p)}}});
+
+// ---------- v25: roster page in the same style as the other pages
+rosterHead=function(){const edit=role==='admin'||(role==='employee'&&canRow(myStaff));
+ return `<section class="band modp rhd"><div class="modh"><div class="ptw"><h2>${T('title')}</h2><p class="psub rsub"><span>${esc(mName())}</span>${isAdmin()||S.dept?`<span class="dot2">·</span><input class="dept rdept" id="dept" value="${esc(S.dept)}" placeholder="${esc(L('Unit or department'))}" aria-label="Unit or department" ${isAdmin()?'':'readonly'}>`:''}</p></div>
+ <div class="modacts rtools2">${isAdmin()?`<button id="addDoc">${ic('user')}${T('b_add')}</button><button id="swapBtn">${ic('swap')}${T('b_swap')}</button>`:''}${role==='admin'?`<button id="arOpen">${ic('grid')}${esc(L('Auto-fill month'))}</button>`:''}${edit?`<button id="assign">${ic('cal')}${T('b_assign')}</button>`:''}${isAdmin()?`<button id="impTop">${ic('dl')}${esc(L('Import Excel'))}</button><input type="file" id="impX2" hidden accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"><button id="eraseBtn" class="danger">${ic('trash')}${esc(L('Erase'))}</button>`:''}<button id="pdf">${ic('dl')}${T('b_pdf')}</button>${role==='employee'?`<button id="reqNew2" class="pri">${ic('swap')}Request a change</button>`:''}</div></div></section>`};
+function markToday(){if(view!=='roster')return;const t=new Date(),k=isoD(t).slice(0,7);if(k!==S.cur)return;const g=$('#grid');if(!g)return;const ths=[...g.querySelectorAll('thead th')];const idx=ths.findIndex(th=>th.firstChild&&th.firstChild.nodeType===3&&th.firstChild.textContent.trim()===String(t.getDate())&&!th.classList.contains('t'));if(idx<0)return;ths[idx].classList.add('tdy');g.querySelectorAll('tbody tr').forEach(r=>{const c=r.children[idx];if(c)c.classList.add('tdyc')})}
+const _render25=render;render=function(){_render25.apply(this,arguments);try{markToday()}catch(e){}};
+
+// ---------- v27: search in the doctors table
+let rosterQ='';
+function rqApply(){const g=$('#grid');if(!g)return;const q=rosterQ.trim().toLowerCase();let n=0,t=0;g.querySelectorAll('tbody tr').forEach(r=>{const nm=r.querySelector('.nm,td:nth-child(2)');if(!nm)return;t++;const ok=!q||nm.textContent.toLowerCase().includes(q);r.hidden=!ok;if(ok)n++});const c=$('#rqCount');if(c)c.textContent=q?`${n} ${L('of')} ${t}`:`${t} ${L('doctors')}`}
+function rqInject(){if(view!=='roster'||$('#rq'))return rqApply();const w=$('#grid')&&$('#grid').closest('.wrap');if(!w)return;
+ w.insertAdjacentHTML('beforebegin',`<div class="rqbar"><div class="rqbox">${ic('search')}<input id="rq" type="search" placeholder="${esc(L('Search doctors by name, ID or mobile'))}" value="${esc(rosterQ)}" autocomplete="off"></div><span class="mut" id="rqCount"></span></div>`);rqApply()}
+const _render27=render;render=function(){_render27.apply(this,arguments);try{rqInject()}catch(e){}};
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='rq'){rosterQ=e.target.value;rqApply()}});
+document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='rq'&&e.key==='Escape'){e.target.value='';rosterQ='';rqApply()}});
+Object.assign(AR,{'Search doctors by name, ID or mobile':'ابحث عن طبيب بالاسم أو الرقم أو الجوال','doctors':'أطباء'});
+
+
+// ---------- v28: daily coverage and shift codes fold away until you open them
+const foldOpen=k=>{try{return localStorage.getItem('hmg_fold_'+k)==='1'}catch(e){return false}};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-fold]');if(!t)return;const k=t.dataset.fold,o=!foldOpen(k);try{localStorage.setItem('hmg_fold_'+k,o?'1':'0')}catch(x){}t.setAttribute('aria-expanded',o);const b=document.querySelector('[data-foldb="'+k+'"]');if(b)b.hidden=!o;t.querySelector('small').textContent=L(o?'Hide':'Show')});
+Object.assign(AR,{'Show':'إظهار','Hide':'إخفاء'});
+
+
+// ---------- v29: top pill navigation, icon rail, soft cards (dashboard style)
+try{if(!document.getElementById('fxFont'))document.head.insertAdjacentHTML('beforeend','<link id="fxFont" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap">')}catch(e){}
+Object.assign(IC,{menu2:'<path d="M5 8h14M5 12h14M5 16h14"/>',admin:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'});
+const FX_L=[['My work','grid'],['Department','heart'],['Operations','box'],['Insights','chart'],['Administration','admin']];
+let fxLayer='';
+function fxGroupOf(x){let k=NAV_G[x[0]]||'Department';if(x[0]==='hr')k=role==='admin'||role==='hr'||role==='head'?'Operations':'My work';if(x[0]==='stock'&&role==='nurse')k='Department';return k}
+function fxAdmin(){const r=[];if(role==='hr')r.push(['applBtn','Applicants']);if(isAdmin()){r.push(['usersBtn','Users'],['setupBtn','Hospital setup'],['setBtn','Settings']);if(live&&authUser)r.push(['reqInbox','Requests']);r.push(['applBtn','Applicants'],['logBtn','Activity log']);if(isOwner)r.push(['hospBtn','Hospitals'])}return r}
+function fxLayers(){const N=navList(),g={};N.forEach(x=>{(g[fxGroupOf(x)]=g[fxGroupOf(x)]||[]).push(x)});const A=fxAdmin();if(A.length)g['Administration']=[...(g['Administration']||[]),...A.map(([id,l])=>['@'+id,'gear',l])];return g}
+function fxCur(){const g=fxLayers();if(fxLayer&&g[fxLayer])return fxLayer;for(const k in g)if(g[k].some(x=>x[0]===view))return k;return Object.keys(g)[0]}
+const _shell29=shell;shell=function(content){const N=navList();if(!N.length)return _shell29(content);const g=fxLayers(),cur=fxCur(),items=g[cur]||[];
+ const pill=x=>x[0].startsWith('@')?`<button type="button" class="fxp" data-px="${esc(x[0].slice(1))}">${esc(L(x[2]))}${x[0]==='@reqInbox'&&pendingCount()?`<span class="badge">${pendingCount()}</span>`:''}</button>`:`<button type="button" class="fxp ${view===x[0]?'on':''}" data-view="${x[0]}">${navLabel(x[0],x[2])}</button>`;
+ const hn=hospName(HID)!=='Main hospital'?hospName(HID):(S.dept||hospName(HID));
+ return `<div class="fx">${sideHTML()}<header class="fxtop"><div class="fxbrand"><img src="${logo()}" alt=""><span><b>${esc(hn)}</b><small>${esc(S.org||'')}</small></span></div><nav class="fxpills" aria-label="${esc(L(cur))}">${items.map(pill).join('')}</nav>${topHTML()}</header>
+ <div class="fxbody"><nav class="fxrail" aria-label="Menu"><button type="button" class="fxr fxham" id="menuBtn3" aria-label="Menu" title="${esc(L('Menu'))}">${ic('menu2')}</button>${FX_L.filter(([k])=>g[k]).map(([k,i])=>`<button type="button" class="fxr ${k===cur?'on':''}" data-layer="${esc(k)}" aria-label="${esc(L(k))}" title="${esc(L(k))}">${ic(i)}<span class="fxtip">${esc(L(k))}</span></button>`).join('')}</nav>
+ <div class="mainc"><div id="meBar"></div>${content}</div></div></div>${mnavHTML()}`};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-layer],[data-px],#menuBtn3');if(!t)return;
+ if(t.id==='menuBtn3'){document.body.classList.toggle('navopen');return}
+ if(t.dataset.px){const b=document.querySelector('.side #'+CSS.escape(t.dataset.px));if(b)b.click();return}
+ const k=t.dataset.layer,g=fxLayers();fxLayer=k;const first=(g[k]||[])[0];if(first&&!first[0].startsWith('@')&&!g[k].some(x=>x[0]===view)){const n=document.querySelector(`.side [data-view="${first[0]}"]`);if(n){n.click();return}}render()},true);
+document.addEventListener('click',e=>{const v=e.target.closest('.side [data-view],.mnav [data-view]');if(v)fxLayer=''});
+Object.assign(AR,{'Menu':'القائمة'});
+
+// ---------- v31: doctor details card from the roster (edit button for admins only)
+function docInfo(sid){const s=S.staff.find(x=>x.id===sid);if(!s)return;const a=attend(sid,S.cur);const ini=String(s.name||'?').replace(/^dr\.?\s*/i,'').split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase();
+ const up=[];for(let i=0;i<7;i++){const d=addDays(new Date(),i),k=isoD(d).slice(0,7),c=(((S.months||{})[k]||{})[sid]||{})[String(d.getDate())];const code=c&&S.codes.find(x=>x.c===c);up.push(`<div class="dinext ${c?'':'off'}"><small>${esc(wdn(d.getDay()))} ${d.getDate()}</small><b>${esc(c||'–')}</b>${code&&code.h?`<small>${esc(code.h)}</small>`:''}</div>`)}
+ const row=(l,v)=>v?`<div class="dirow"><span>${esc(L(l))}</span><b>${v}</b></div>`:'';
+ modal(`<div class="dihead"><span class="dia">${esc(ini)}</span><div><h3 style="margin:0">${esc(s.name)}</h3><small class="mut">${esc([s.title,deptName(s.dept)].filter(Boolean).join(' · '))}</small> ${s.pt?pill('ap-pending','Part-time'):''}</div></div>
+ <div class="digrid"><div class="kpi"><small>${esc(L('Shifts'))}</small><b>${a.shifts||0}</b></div><div class="kpi"><small>${esc(L('Hours'))}</small><b>${a.hrs||0}</b></div><div class="kpi"><small>${esc(L('Leave days'))}</small><b>${a.lv||0}</b></div></div><p class="hint" style="margin:4px 0 12px">${esc(mName())}</p>
+ ${row('Employee ID',esc(s.emp||(sid===myStaff&&meDoc?meDoc.empId||'':'')))}${row('Mobile',s.mob?`<a href="tel:${esc(s.mob)}">${esc(s.mob)}</a>`:'')}${row('Max shifts per month',s.max?esc(s.max):'')}
+ <div class="usec">${esc(L('Next 7 days'))}</div><div class="dinexts">${up.join('')}</div>
+ <div class="bar">${s.mob&&isAdmin()?`<a class="btnl" target="_blank" rel="noopener" href="${esc(waLink(s.mob,''))}">WhatsApp</a>`:''}<span class="grow"></span><button id="x">${esc(L('Close'))}</button>${isAdmin()?`<button class="pri" data-edit="${esc(sid)}">${ic('edit')}${esc(L('Edit'))}</button>`:''}</div>`)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-info]');if(!b||screen!=='app')return;e.preventDefault();e.stopPropagation();docInfo(b.dataset.info)},true);
+if(!IC.edit)IC.edit='<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>';
+Object.assign(AR,{'Next 7 days':'الأيام السبعة القادمة','Employee ID':'الرقم الوظيفي','Mobile':'الجوال','Max shifts per month':'الحد الأقصى للمناوبات شهرياً','Edit':'تعديل','Close':'إغلاق'});
+
+
+// ---------- v32: front-desk payments, online payment (Moyasar), public hospital page, doctor timetable
+Object.assign(AR,{'Payments':'المدفوعات','Visit fee (SAR)':'رسوم الزيارة (ريال)','Pay':'دفع','Paid':'مدفوع','Not paid':'غير مدفوع','Cash':'نقداً','mada':'مدى','Card':'بطاقة','Insurance':'تأمين','Online':'إلكتروني','Discount':'خصم','Amount':'المبلغ','Method':'طريقة الدفع','Receipt':'إيصال','Print':'طباعة','Payments today':'مدفوعات اليوم','Total':'الإجمالي','Check online payment':'تحقق من الدفع الإلكتروني','Pay now':'ادفع الآن','Clinic hours':'ساعات العيادة','Book':'احجز','Our doctors':'أطباؤنا','All departments':'كل الأقسام','Public hospital page':'صفحة المستشفى العامة','About the hospital':'نبذة عن المستشفى','Phone':'الهاتف','Address':'العنوان','Patients pay online when booking':'المريض يدفع إلكترونياً عند الحجز','Moyasar publishable key':'مفتاح ميسّر العام','Not available this week':'غير متاح هذا الأسبوع','Waiting for check':'بانتظار التحقق'});
+const PAY_M=['Cash','mada','Card','Insurance'];
+const sar=n=>(Math.round((+n||0)*100)/100).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2});
+const PAY={list:{},ok:0,checked:new Set()};
+const QS=(()=>{try{return new URLSearchParams(location.search)}catch(e){return new URLSearchParams('')}})();
+const PUBH=QS.get('hospital')||'';
+
+// ----- settings in Hospital setup
+const _setupModal32=setupModal;setupModal=function(){_setupModal32.apply(this,arguments);const box=$('#ov .box');if(!box||$('#payFs'))return;const f=[...box.querySelectorAll('fieldset.sg')].find(x=>/booking/i.test(x.querySelector('legend')?.textContent||''));const link=location.origin+location.pathname+'?hospital='+HID;
+ const html=`<fieldset class="sg" id="payFs"><legend>${esc(L('Payments'))}</legend><div class="f"><label>${esc(L('Visit fee (SAR)'))}<input id="pyFee" type="number" min="0" step="1" value="${esc(S.fee||'')}" placeholder="150"></label><label>${esc(L('Moyasar publishable key'))}<input id="pyPk" value="${esc(S.payPk||'')}" placeholder="pk_live_..." autocomplete="off"></label></div><div class="days" style="margin:6px 0 0"><label><input type="checkbox" id="pyOn" ${S.payOn?'checked':''}>${esc(L('Patients pay online when booking'))}</label></div><p class="hint">Online payment also needs the secret key saved in Cloudflare (see the setup steps). Without it, patients can still pay at the front desk.</p></fieldset>
+ <fieldset class="sg" id="pubFs"><legend>${esc(L('Public hospital page'))}</legend><div class="hrow"><input readonly value="${esc(link)}"><a class="btnl" target="_blank" rel="noopener" href="${esc(link)}">Open ↗</a></div><label class="pl">${esc(L('About the hospital'))}<textarea id="pbAbout" rows="2" maxlength="400">${esc(S.pubAbout||'')}</textarea></label><div class="f"><label>${esc(L('Phone'))}<input id="pbPhone" value="${esc(S.pubPhone||'')}" maxlength="20"></label><label>${esc(L('Address'))}<input id="pbAddr" value="${esc(S.pubAddr||'')}" maxlength="120"></label></div><p class="hint">Shows your departments, doctors and their clinic hours, with a Book button.</p></fieldset>`;
+ if(f)f.insertAdjacentHTML('afterend',html);else box.insertAdjacentHTML('beforeend',html)};
+const _setupSave32=setupSave;setupSave=async function(){if($('#pyFee')){S.fee=Math.max(0,+$('#pyFee').value||0);S.payPk=$('#pyPk').value.trim();S.payOn=$('#pyOn').checked&&!!S.payPk&&S.fee>0;S.pubAbout=$('#pbAbout').value.trim();S.pubPhone=$('#pbPhone').value.trim();S.pubAddr=$('#pbAddr').value.trim()}return _setupSave32.apply(this,arguments)};
+const _pubInfo32=pubInfo;pubInfo=function(){const o=_pubInfo32();return{...o,fee:+S.fee||0,payOn:!!S.payOn,payPk:S.payPk||'',about:S.pubAbout||'',phone:S.pubPhone||'',addr:S.pubAddr||'',org:S.org||''}};
+
+// ----- doctors' weekly clinic hours, published for patients (pub/hours)
+let lastHours='';
+function pushHours(){if(role!=='admin'||!MOD.availOk||!fb)return;const H={};for(const s of S.staff){if(s.hide)continue;const a=liveAvail(MOD.avail[s.id]);if(!a||!a.book||!a.week)continue;const w={};for(let d=0;d<7;d++){const r=(a.week[d]||[]).filter(x=>x.s&&x.e);if(r.length)w[d]=r.map(x=>({s:x.s,e:x.e}))}if(Object.keys(w).length)H[s.id]=w}
+ const k=JSON.stringify(H);if(k===lastHours)return;lastHours=k;fb.setDoc(fb.doc(fs,HP('pub/hours')),{h:H,at:Date.now()}).catch(e=>console.warn('hours',e))}
+function weekTable(w){const days=[0,1,2,3,4,5,6];return `<div class="wkt">${days.map(d=>`<div class="${w&&w[d]?'on':''}"><small>${esc(wdn(d))}</small>${w&&w[d]?w[d].map(r=>`<b>${esc(r.s)}</b><b class="we2">${esc(r.e)}</b>`).join(''):'<span>–</span>'}</div>`).join('')}</div>`}
+
+// ----- front desk: take payment, receipt, daily report
+function payAfter(sub,col){if(view==='booking'&&(role==='admin'||role==='reception')){const d=MOD.bDate||isoD(new Date());sub(fb.query(col('pay'),fb.where('date','==',d)),q=>{PAY.list={};q.forEach(x=>PAY.list[x.id]={...x.data(),_id:x.id});PAY.ok=1})}return false}
+function payModal(id){const a=MOD.appt[id];if(!a)return;const p=MOD.apptP[id]||{};
+ modal(`<h3>${esc(L('Pay'))}: ${esc(p.name||'')}</h3><p class="hint">${esc(staffName(a.staff))} · ${esc(fmtDate(a.date))}${a.token?' · #'+a.token:''}</p><div class="f"><label>${esc(L('Amount'))} (SAR)<input id="pyA" type="number" min="0" step="1" value="${esc(S.fee||'')}"></label><label>${esc(L('Discount'))} (SAR)<input id="pyD" type="number" min="0" step="1" value="0"></label><label>${esc(L('Method'))}<select id="pyM">${PAY_M.map(m=>`<option value="${m}">${esc(L(m))}</option>`).join('')}</select></label><label>${esc(L('Notes'))}<input id="pyN" maxlength="120" placeholder="Insurance company, approval no."></label></div><p class="amsg bad" id="pyErr" hidden></p>
+ <div class="bar"><button id="x">${esc(L('Cancel'))}</button><button class="pri" id="pyOk" data-id="${esc(id)}">${esc(L('Paid'))}</button></div>`)}
+async function payDo(id,online){const a=MOD.appt[id];if(!a)return;const p=MOD.apptP[id]||{};let amt,disc=0,m,note='';
+ if(online){amt=online.amount/100;m='Online';note='Moyasar '+online.id}else{amt=+$('#pyA').value;disc=+$('#pyD').value||0;m=$('#pyM').value;note=$('#pyN').value.trim();if(!(amt>=0)||disc<0||disc>amt){const e=$('#pyErr');e.textContent=L('Check the amount and discount.');e.hidden=false;return}}
+ const no='R'+Date.now().toString(36).toUpperCase().slice(-6),rec={no,appt:id,staff:a.staff,doctor:staffName(a.staff),name:p.name||'',date:a.date,amount:amt,discount:disc,net:Math.round((amt-disc)*100)/100,method:m,note,by:authUser.uid,byName:meDoc.name||'',at:Date.now()};
+ try{const b=fb.writeBatch(fs);b.set(fb.doc(fs,HP('pay'),no),rec);b.update(fb.doc(fs,HP('appt'),id),{paid:true,payNo:no,payNet:rec.net,payMethod:m});await b.commit();logAct('pay',`Payment ${no}: ${sar(rec.net)} SAR ${m} (${rec.name})`);receipt(rec)}catch(e){toast(fbErr(e))}}
+function receipt(r){modal(`<div class="rcpt" id="rcpt"><div class="rch"><img src="${logo()}" alt=""><div><b>${esc(hospName(HID)!=='Main hospital'?hospName(HID):S.org||'')}</b><small>${esc(S.org||'')}</small></div></div><h3>${esc(L('Receipt'))} ${esc(r.no)}</h3>
+ <div class="dirow"><span>${esc(L('Patient'))}</span><b>${esc(r.name)}</b></div><div class="dirow"><span>${esc(L('Doctor'))}</span><b>${esc(r.doctor)}</b></div><div class="dirow"><span>${esc(L('Date'))}</span><b>${esc(fmtDate(r.date))} · ${esc(new Date(r.at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}))}</b></div>
+ <div class="dirow"><span>${esc(L('Amount'))}</span><b>${sar(r.amount)} SAR</b></div>${r.discount?`<div class="dirow"><span>${esc(L('Discount'))}</span><b>−${sar(r.discount)} SAR</b></div>`:''}<div class="dirow rct"><span>${esc(L('Total'))}</span><b>${sar(r.net)} SAR</b></div><div class="dirow"><span>${esc(L('Method'))}</span><b>${esc(L(r.method))}</b></div><p class="hint">${esc(r.byName)}</p></div>
+ <div class="bar"><button id="x">${esc(L('Close'))}</button><button class="pri" id="rcPrint">${ic('dl')}${esc(L('Print'))}</button></div>`)}
+function payReport(){const P=Object.values(PAY.list).sort((a,b)=>b.at-a.at);const tot={};P.forEach(p=>tot[p.method]=(tot[p.method]||0)+(+p.net||0));const all=P.reduce((s,p)=>s+(+p.net||0),0);
+ return `<section class="hcard payrep" style="margin-top:16px"><div class="row2" style="justify-content:space-between;align-items:center"><h3 style="margin:0">${esc(L('Payments today'))} · ${esc(fmtDate(MOD.bDate||isoD(new Date())))}</h3><button id="payCsv">${ic('dl')}CSV</button></div>
+ <div class="kmini" style="margin-top:10px"><div class="kpi"><small>${esc(L('Total'))}</small><b>${sar(all)}</b></div>${[...PAY_M,'Online'].map(m=>`<div class="kpi"><small>${esc(L(m))}</small><b>${sar(tot[m]||0)}</b></div>`).join('')}</div>
+ ${P.length?`<div class="wrap" style="max-height:none"><table class="apt bkt"><tr><th>${esc(L('Receipt'))}</th><th>${esc(L('Patient'))}</th><th>${esc(L('Doctor'))}</th><th>${esc(L('Method'))}</th><th>${esc(L('Total'))}</th><th></th></tr>${P.map(p=>`<tr><td>${esc(p.no)}</td><td>${esc(p.name)}</td><td>${esc(p.doctor)}</td><td>${esc(L(p.method))}</td><td><b>${sar(p.net)}</b></td><td><button data-rcp="${esc(p._id)}">${esc(L('Receipt'))}</button></td></tr>`).join('')}</table></div>`:`<p class="hint">${esc(L('No payments yet.'))}</p>`}</section>`}
+function deskDecorate(){if(view!=='booking'||!frontDesk())return;document.querySelectorAll('tr[data-appt]').forEach(tr=>{if(tr.dataset.pd)return;tr.dataset.pd=1;const id=tr.dataset.appt,a=MOD.appt[id];if(!a)return;const t=tr.querySelector('.tacts');if(!t)return;
+  if(a.paid)t.insertAdjacentHTML('afterbegin',`<span class="lga ap-active">${esc(L('Paid'))} ${sar(a.payNet)}</span>`);
+  else if(a.payId)t.insertAdjacentHTML('afterbegin',`<button class="pri" data-pchk="${esc(id)}">${esc(L('Check online payment'))}</button>`);
+  else if(a.status!=='noshow')t.insertAdjacentHTML('afterbegin',`<button data-pay="${esc(id)}">${esc(L('Pay'))}</button>`)});
+ if(PAY.ok&&!$('.payrep')){const host=document.querySelector('.modp');if(host)host.insertAdjacentHTML('beforeend',payReport())}}
+async function payCheck(id){const a=MOD.appt[id];if(!a||!a.payId)return;try{const r=await fetch('/api/pay-check?id='+encodeURIComponent(a.payId));const j=await r.json();if(!r.ok)throw new Error(j.error||('HTTP '+r.status));
+ const need=Math.round((+S.fee||0)*100);if(j.status!=='paid'&&j.status!=='captured'){toast(`Payment status: ${j.status}`);return}if((j.metadata||{}).appt&&j.metadata.appt!==id){toast('This payment belongs to another appointment.');return}if(need&&j.amount<need){toast(`Paid ${j.amount/100} SAR, less than the fee.`);return}
+ await payDo(id,j)}catch(e){toast((e&&e.message)||'Could not check the payment.')}}
+function payCsv(){const P=Object.values(PAY.list).sort((a,b)=>a.at-b.at),q=v=>`"${String(v??'').replace(/"/g,'""')}"`;const csv=['Receipt,Time,Patient,Doctor,Method,Amount,Discount,Net,Note,By',...P.map(p=>[p.no,new Date(p.at).toLocaleTimeString(),p.name,p.doctor,p.method,p.amount,p.discount,p.net,p.note,p.byName].map(q).join(','))].join('\n');const x=document.createElement('a');x.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));x.download=`payments-${MOD.bDate||isoD(new Date())}.csv`;x.click()}
+
+// ----- patient: pay online after booking (Moyasar form)
+function loadMoyasar(){return new Promise((ok,no)=>{if(window.Moyasar)return ok();const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdn.moyasar.com/mpf/1.15.0/moyasar.css';document.head.appendChild(c);const s=document.createElement('script');s.src='https://cdn.moyasar.com/mpf/1.15.0/moyasar.js';s.onload=()=>ok();s.onerror=()=>no(new Error('Could not load the payment form.'));document.head.appendChild(s)})}
+async function payOnline(h,id,info,label){if(!info||!info.payOn||!info.payPk||!info.fee)return;modal(`<h3>${esc(L('Pay now'))} · ${sar(info.fee)} SAR</h3><p class="hint">${esc(label||'')}</p><div class="mysr-form"></div><p class="hint">You can also pay at the front desk.</p><div class="bar"><button id="x">${esc(L('Later'))}</button></div>`);
+ try{await loadMoyasar();window.Moyasar.init({element:'.mysr-form',amount:Math.round(info.fee*100),currency:'SAR',description:`Visit ${id}`,publishable_api_key:info.payPk,callback_url:location.origin+location.pathname+`?payh=${encodeURIComponent(h)}&paya=${encodeURIComponent(id)}`,supported_networks:['mada','visa','mastercard'],methods:['creditcard'],metadata:{hid:h,appt:id},
+  on_completed:async p=>{try{await fb.updateDoc(fb.doc(fs,HPx(h,'appt'),id),{payId:p.id,payAt:Date.now()})}catch(e){console.warn('payId',e)}}})}catch(e){toast(e.message)}}
+const _bookDo32=bookDo;bookDo=async function(t){const{h,doc,date}=PT,id=`${doc}_${date}_${t.replace(':','')}`,info=PT.info;await _bookDo32.apply(this,arguments);if(PT.v==='mine'&&info&&info.payOn)payOnline(h,id,info,`${(info.doctors.find(x=>x.id===doc)||{}).name||''} · ${fmtDate(date)} ${t}`)};
+async function payReturn(){const h=QS.get('payh'),a=QS.get('paya'),pid=QS.get('id'),st=QS.get('status');if(!h||!a||!pid)return;const wait=()=>new Promise(r=>{const i=setInterval(()=>{if(authUser&&fb){clearInterval(i);r()}},300);setTimeout(()=>{clearInterval(i);r()},15000)});await wait();
+ if(st==='paid'&&authUser){try{await fb.updateDoc(fb.doc(fs,HPx(h,'appt'),a),{payId:pid,payAt:Date.now()})}catch(e){}toast('Payment received. The hospital will confirm it.')}else if(st)toast(`Payment ${st}${QS.get('message')?': '+QS.get('message'):''}`);
+ try{history.replaceState(null,'',location.pathname)}catch(e){}}
+setTimeout(payReturn,500);
+
+// ----- patient booking: show the doctor's weekly clinic hours
+const PTH={};
+async function ptHours(h){if(PTH[h]!==undefined)return PTH[h];PTH[h]=null;try{const d=await fb.getDoc(fb.doc(fs,HPx(h,'pub/hours')));PTH[h]=d.exists()?d.data().h||{}:{}}catch(e){PTH[h]={}}if(screen==='patient')ptRender();return PTH[h]}
+function ptDecorate(){if(screen!=='patient'||PT.v!=='book'||!PT.h||!PT.doc)return;const H=PTH[PT.h];if(H===undefined){ptHours(PT.h);return}if(!H||$('.pttt'))return;const host=document.querySelector('.ptdocs');if(!host)return;
+ host.insertAdjacentHTML('afterend',`<div class="pttt"><div class="usec">${esc(L('Clinic hours'))}</div>${H[PT.doc]?weekTable(H[PT.doc]):`<p class="hint">${esc(L('Not available this week'))}</p>`}</div>`)}
+try{const pre=QS.get('pre');if(pre)sessionStorage.setItem('hmg_pre',pre)}catch(e){}
+const _loadPtHosps32=loadPtHosps;loadPtHosps=async function(){await _loadPtHosps32.apply(this,arguments);let pre='';try{pre=sessionStorage.getItem('hmg_pre')||''}catch(e){}if(!pre)return;try{sessionStorage.removeItem('hmg_pre')}catch(e){}const[h,d]=pre.split('__');if(PT.hosps&&PT.hosps.some(x=>x.id===h)){PT.h=h;await loadPtInfo();if(d&&PT.info.doctors.some(x=>x.id===d)){PT.doc=d;const dd=PT.info.doctors.find(x=>x.id===d);PT.dept=dd.dept||''}ptRender()}};
+
+// ----- public hospital page (?hospital=ID)
+const PB={info:null,hours:null,name:'',dept:'',err:''};
+async function pubLoad(){if(!fb){setTimeout(pubLoad,300);return}try{const[n,i,h]=await Promise.all([fb.getDoc(fb.doc(fs,'pubHosp',PUBH)),fb.getDoc(fb.doc(fs,HPx(PUBH,'pub/info'))),fb.getDoc(fb.doc(fs,HPx(PUBH,'pub/hours')))]);PB.name=n.exists()?n.data().name:'';PB.info=i.exists()?i.data():{depts:[],doctors:[]};PB.hours=h.exists()?h.data().h||{}:{}}catch(e){PB.err='This page could not be loaded.'}render()}
+function hospPage(){const I=PB.info;if(!I)return `<main class="pubp"><p class="hint" style="padding:40px;text-align:center">${PB.err?esc(PB.err):L('Loading…')}</p></main>`;
+ const deps=(I.depts||[]).filter(d=>(I.doctors||[]).some(x=>x.dept===d.id)),docs=(I.doctors||[]).filter(d=>!PB.dept||d.dept===PB.dept);const nm=PB.name||I.name||'';
+ return `<main class="pubp"><header class="pubh"><img src="${logo()}" alt=""><div><h1>${esc(nm)}</h1>${I.org?`<p>${esc(I.org)}</p>`:''}</div><span class="grow"></span>${langBtn()}</header>
+ <section class="pubhero"><div>${I.about?`<p class="pubab">${esc(I.about)}</p>`:''}<div class="pubct">${I.phone?`<a href="tel:${esc(I.phone)}">☎ ${esc(I.phone)}</a>`:''}${I.addr?`<span>📍 ${esc(I.addr)}</span>`:''}${I.fee?`<span>${esc(L('Visit fee (SAR)'))}: <b>${sar(I.fee)}</b></span>`:''}</div></div>${I.booking?`<a class="btnl pri pubbk" href="./?pre=${encodeURIComponent(PUBH)}">${esc(L('Book a doctor visit'))}</a>`:''}</section>
+ <section class="pubsec"><h2>${esc(L('Our doctors'))}</h2>${deps.length>1?`<div class="uchips">${[['',L('All departments')],...deps.map(d=>[d.id,d.name])].map(([k,l])=>`<button type="button" class="uchip ${PB.dept===k?'on':''}" data-pbd="${esc(k)}">${esc(l)}</button>`).join('')}</div>`:''}
+ <div class="pubgrid">${docs.map(d=>`<article class="pubdoc"><div class="dihead"><span class="dia">${esc(String(d.name||'?').replace(/^dr\.?\s*/i,'').split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase())}</span><div><b>${esc(d.name)}</b><small class="mut">${esc([d.title,(I.depts||[]).find(x=>x.id===d.dept)?.name].filter(Boolean).join(' · '))}</small></div></div>
+  <div class="usec">${esc(L('Clinic hours'))}</div>${PB.hours&&PB.hours[d.id]?weekTable(PB.hours[d.id]):`<p class="hint">${esc(L('Not available this week'))}</p>`}
+  ${I.booking&&PB.hours&&PB.hours[d.id]?`<a class="btnl pri" href="./?pre=${encodeURIComponent(PUBH+'__'+d.id)}">${esc(L('Book'))}</a>`:''}</article>`).join('')||`<p class="hint">${esc(L('No doctors listed yet.'))}</p>`}</div></section>
+ <footer class="pubf">${esc(nm)} · ${new Date().getFullYear()}</footer></main>`}
+if(PUBH)setTimeout(pubLoad,0);
+
+// ----- hooks
+const _render32=render;render=function(){if(PUBH){applyBrand();$('#root').innerHTML=hospPage();return}_render32.apply(this,arguments);try{deskDecorate();ptDecorate();if(view==='home'||view==='avail')pushHours()}catch(e){console.warn('v32',e)}};
+const _ptRender32=typeof ptRender==='function'?ptRender:null;if(_ptRender32)ptRender=function(){_ptRender32.apply(this,arguments);try{ptDecorate()}catch(e){}};
+document.addEventListener('click',async e=>{const t=e.target.closest('button,[data-pbd]');if(!t)return;
+ if(t.dataset.pbd!==undefined&&PUBH){PB.dept=t.dataset.pbd;render();return}
+ if(screen!=='app')return;
+ if(t.dataset.pay){e.stopImmediatePropagation();payModal(t.dataset.pay);return}
+ if(t.id==='pyOk'){t.disabled=true;await payDo(t.dataset.id);t.disabled=false;return}
+ if(t.dataset.pchk){e.stopImmediatePropagation();t.disabled=true;await payCheck(t.dataset.pchk);t.disabled=false;return}
+ if(t.dataset.rcp){receipt(PAY.list[t.dataset.rcp]);return}
+ if(t.id==='rcPrint'){document.body.classList.add('printrc');window.print();setTimeout(()=>document.body.classList.remove('printrc'),500);return}
+ if(t.id==='payCsv'){payCsv();return}},true);
+
+
+// ---------- v33: admissions and discharge bills, appointment approval, my patients, staff sign-up approval
+Object.assign(AR,{'Admissions':'التنويم','Admit':'تنويم','Patient name':'اسم المريض','File no.':'رقم الملف','Attending doctor':'الطبيب المعالج','Room rate per day':'سعر الغرفة لليوم','Room rates':'أسعار الغرف','Discharge bill':'فاتورة الخروج','Days':'الأيام','Room':'الغرفة','Doctor fee':'أتعاب الطبيب','Medicines':'الأدوية','Other charges':'رسوم أخرى','Add line':'إضافة بند','Save bill':'حفظ الفاتورة','Discharge and bill':'خروج وفاتورة','Currently admitted':'المنومون حالياً','Discharged today':'خرجوا اليوم','Bill':'فاتورة','Invoice':'فاتورة','Appointments need approval':'المواعيد تحتاج موافقة','Requested':'طلب','Approve':'موافقة','Reject':'رفض','Waiting for approval':'بانتظار الموافقة','My patients':'مرضاي','Upcoming visits':'الزيارات القادمة','Admitted patients':'المرضى المنومون','Short note':'ملاحظة قصيرة','Joining as':'الانضمام كـ','Full-time doctor':'طبيب دوام كامل','Part-time doctor':'طبيب دوام جزئي','Nurse':'ممرض/ة','Approve as':'الموافقة كـ','Staff applicants':'المتقدمون للعمل','Not confirmed':'لم يُؤكد','No one admitted.':'لا يوجد منومون.','Reject this request?':'رفض هذا الطلب؟'});
+const ADM={list:{},ok:0,mine:{},myAppt:{},myOk:0};
+const admRole=()=>['admin','nurse','head','reception'].includes(role);
+const BED_RATE=c=>+((S.bedRates||{})[c]||0);
+const daysIn=(a,b)=>{const d0=new Date(a);d0.setHours(0,0,0,0);const d1=new Date(b||Date.now());d1.setHours(0,0,0,0);return Math.max(1,Math.round((d1-d0)/864e5))};
+function admAfter(sub,col){
+ if((view==='beds'||view==='er')&&admRole()){sub(fb.query(col('adm'),fb.where('status','==','in')),q=>{ADM.list={};q.forEach(d=>ADM.list[d.id]={...d.data(),_id:d.id});ADM.ok=1});
+  const t0=new Date();t0.setHours(0,0,0,0);sub(fb.query(col('adm'),fb.where('outAt','>=',t0.getTime())),q=>{ADM.out={};q.forEach(d=>ADM.out[d.id]={...d.data(),_id:d.id})})}
+ if(view==='mypt'&&myStaff){const td=isoD(new Date());sub(fb.query(col('appt'),fb.where('staff','==',myStaff),fb.where('date','>=',td)),q=>{ADM.myAppt={};q.forEach(d=>ADM.myAppt[d.id]={...d.data(),_id:d.id});ADM.myOk=1;myPtNames()});
+  sub(fb.query(col('adm'),fb.where('doc','==',myStaff),fb.where('status','==','in')),q=>{ADM.mine={};q.forEach(d=>ADM.mine[d.id]={...d.data(),_id:d.id})});return true}
+ return false}
+
+// ----- admit: called from the bed map when a patient goes into a bed
+const _bedModal33=bedModal;bedModal=function(id){_bedModal33(id);const b=CL.beds[id];if(!b)return;const box=$('#ov .box');if(!box)return;
+ if(admRole()&&(b.st==='free'||b.st==='res')&&$('#bI')){$('#bI').closest('.f').insertAdjacentHTML('beforeend',`<label>${esc(L('Patient name'))}<input id="admName" maxlength="80" autocomplete="off"></label><label>${esc(L('File no.'))}<input id="admFile" maxlength="20" autocomplete="off"></label><label>${esc(L('Attending doctor'))}<select id="admDoc">${staffOpts('')}</select></label><label>${esc(L('Room rate per day'))} (SAR)<input id="admRate" type="number" min="0" value="${esc(BED_RATE(b.cls)||'')}"></label>`)}
+ if(b.st==='occ'){const a=Object.values(ADM.list).find(x=>x.bed===id);const bar=box.querySelector('.row2');if(bar){const dis=bar.querySelector('[data-bact="clean"]');if(dis){dis.textContent=L('Discharge and bill');dis.dataset.bact='';dis.dataset.disch=id}if(a)bar.insertAdjacentHTML('beforeend',`<button data-admbill="${esc(a._id)}">${esc(L('Bill'))}</button>`)}
+  if(a)box.querySelector('h3').insertAdjacentHTML('afterend',`<p class="hint">${esc(a.name||'')}${a.file?' · '+esc(a.file):''}${a.doc?' · '+esc(staffName(a.doc)):''} · ${esc(L('Days'))}: ${daysIn(a.inAt)}</p>`)}};
+const _bedAct33=bedAct;bedAct=async function(id,st){const b=CL.beds[id];const admit=(st==='occ')&&b&&$('#admName');const iniIn=($('#bI')&&$('#bI').value||'').trim().toUpperCase();const extra=admit?{name:$('#admName').value.trim(),file:$('#admFile').value.trim(),doc:$('#admDoc').value,rate:+$('#admRate').value||0}:null;
+ await _bedAct33(id,st);if(!extra||!iniOk(iniIn)||$('#ov.on'))return;const ini=(b.ini||'').trim()||((CL.beds[id]||{}).ini||'');
+ try{const r=await fb.addDoc(fb.collection(fs,HP('adm')),{bed:id,bedName:b.ward+' · '+b.name,cls:b.cls||'',ini:iniIn||ini,...extra,status:'in',inAt:Date.now(),items:[],by:authUser.uid,byName:meDoc.name||''});await fb.updateDoc(fb.doc(fs,HP('beds'),id),{adm:r.id});logAct('beds',`Admitted to ${b.ward} ${b.name}`)}catch(e){toast(fbErr(e))}};
+function billModal(aid,discharge){const a=ADM.list[aid]||(ADM.out||{})[aid];if(!a)return;const days=daysIn(a.inAt,a.outAt);const items=a.items&&a.items.length?a.items:[{t:'med',d:'',q:1,p:0}];
+ const row=(x,i)=>`<div class="bil" data-bl="${i}"><select data-bt aria-label="Type"><option value="med" ${x.t==='med'?'selected':''}>${esc(L('Medicines'))}</option><option value="oth" ${x.t==='oth'?'selected':''}>${esc(L('Other charges'))}</option></select><input data-bd value="${esc(x.d||'')}" placeholder="Paracetamol 500mg" maxlength="80"><input data-bq type="number" min="0" value="${esc(x.q??1)}" aria-label="Qty"><input data-bp type="number" min="0" step="0.5" value="${esc(x.p??0)}" aria-label="Price"><button type="button" class="icon" data-blrm aria-label="${esc(L('Remove'))}">${ic('xx')}</button></div>`;
+ modal(`<h3>${esc(L('Discharge bill'))}: ${esc(a.name||a.ini)}</h3><p class="hint">${esc(a.bedName)} · ${esc(fmtDate(isoD(new Date(a.inAt))))}${a.doc?' · '+esc(staffName(a.doc)):''}</p>
+ <div class="f"><label>${esc(L('Days'))}<input id="blDays" type="number" min="1" value="${days}"></label><label>${esc(L('Room rate per day'))}<input id="blRate" type="number" min="0" value="${esc(a.rate||BED_RATE(a.cls)||0)}"></label><label>${esc(L('Doctor fee'))}<input id="blFee" type="number" min="0" value="${esc(a.docFee||0)}"></label><label>${esc(L('Discount'))}<input id="blDisc" type="number" min="0" value="${esc(a.disc||0)}"></label></div>
+ <div class="usec">${esc(L('Medicines'))} / ${esc(L('Other charges'))} <small class="mut">(qty × price)</small></div><div id="blRows">${items.map(row).join('')}</div><button type="button" id="billAdd">+ ${esc(L('Add line'))}</button>
+ <div class="dirow rct" style="margin-top:10px"><span>${esc(L('Total'))}</span><b id="blTot">0</b></div><p class="amsg bad" id="blErr" hidden></p>
+ <div class="bar"><button id="x">${esc(L('Cancel'))}</button><button class="pri" id="blOk" data-id="${esc(aid)}" data-dis="${discharge?1:''}">${esc(L(discharge?'Discharge and bill':'Save bill'))}</button></div>`);billTot();$('#ov .box').dataset.blrow=row({t:'med',d:'',q:1,p:0},0)}
+function billRead(){const lines=[...document.querySelectorAll('#blRows .bil')].map(r=>({t:r.querySelector('[data-bt]').value,d:r.querySelector('[data-bd]').value.trim(),q:+r.querySelector('[data-bq]').value||0,p:+r.querySelector('[data-bp]').value||0})).filter(x=>x.d||x.p);const days=Math.max(1,+$('#blDays').value||1),rate=+$('#blRate').value||0,fee=+$('#blFee').value||0,disc=+$('#blDisc').value||0;
+ const sub=days*rate+fee+lines.reduce((s,x)=>s+x.q*x.p,0);return{lines,days,rate,fee,disc,sub,total:Math.round((sub-disc)*100)/100}}
+function billTot(){const t=$('#blTot');if(!t)return;const b=billRead();t.textContent=sar(b.total)+' SAR'}
+async function billSave(aid,discharge){const a=ADM.list[aid]||(ADM.out||{})[aid];if(!a)return;const b=billRead();if(b.disc>b.sub||b.lines.some(x=>x.q<0||x.p<0)){const e=$('#blErr');e.textContent=L('Check the amounts.');e.hidden=false;return}
+ const no=a.billNo||'B'+Date.now().toString(36).toUpperCase().slice(-6),u={items:b.lines,days:b.days,rate:b.rate,docFee:b.fee,disc:b.disc,total:b.total,billNo:no,billAt:Date.now(),billBy:meDoc.name||''};
+ try{const w=fb.writeBatch(fs);if(discharge){u.status='out';u.outAt=Date.now();if(a.bed&&CL.beds[a.bed])w.update(fb.doc(fs,HP('beds'),a.bed),{st:'clean',ini:'',since:Date.now(),er:null,adm:null,upd:Date.now(),by:meDoc.name||''})}w.update(fb.doc(fs,HP('adm'),aid),u);await w.commit();logAct('beds',`${discharge?'Discharged and billed':'Bill saved'} ${no}: ${sar(b.total)} SAR`);invoice({...a,...u})}catch(e){toast(fbErr(e))}}
+function invoice(a){const rows=[[`${L('Room')} · ${a.bedName}`,`${a.days} × ${sar(a.rate)}`,a.days*a.rate],...(a.docFee?[[`${L('Doctor fee')}${a.doc?' · '+staffName(a.doc):''}`,'',a.docFee]]:[]),...(a.items||[]).map(x=>[`${L(x.t==='med'?'Medicines':'Other charges')}: ${x.d}`,`${x.q} × ${sar(x.p)}`,x.q*x.p])];
+ modal(`<div class="rcpt" id="rcpt"><div class="rch"><img src="${logo()}" alt=""><div><b>${esc(hospName(HID)!=='Main hospital'?hospName(HID):S.org||'')}</b><small>${esc(S.org||'')}</small></div></div><h3>${esc(L('Invoice'))} ${esc(a.billNo)}</h3>
+ <div class="dirow"><span>${esc(L('Patient'))}</span><b>${esc(a.name||a.ini)}${a.file?' · '+esc(a.file):''}</b></div><div class="dirow"><span>${esc(L('Admissions'))}</span><b>${esc(fmtDate(isoD(new Date(a.inAt))))}${a.outAt?' → '+esc(fmtDate(isoD(new Date(a.outAt)))):''}</b></div>
+ <table class="apt inv"><tr><th>${esc(L('Item'))}</th><th></th><th style="text-align:end">SAR</th></tr>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td class="mut">${esc(r[1])}</td><td style="text-align:end">${sar(r[2])}</td></tr>`).join('')}${a.disc?`<tr><td>${esc(L('Discount'))}</td><td></td><td style="text-align:end">−${sar(a.disc)}</td></tr>`:''}</table>
+ <div class="dirow rct"><span>${esc(L('Total'))}</span><b>${sar(a.total)} SAR</b></div><p class="hint">${esc(a.billBy||'')}</p></div><div class="bar"><button id="x">${esc(L('Close'))}</button><button class="pri" id="rcPrint">${ic('dl')}${esc(L('Print'))}</button></div>`)}
+function admPanel(){if(!ADM.ok)return '';const A=Object.values(ADM.list).sort((a,b)=>a.inAt-b.inAt),O=Object.values(ADM.out||{}).sort((a,b)=>b.outAt-a.outAt);
+ return `<section class="hcard admp" style="margin-top:16px"><div class="row2" style="justify-content:space-between;align-items:center"><h3 style="margin:0">${esc(L('Currently admitted'))} (${A.length})</h3>${isAdmin()?`<button id="rateBtn">${esc(L('Room rates'))}</button>`:''}</div>
+ ${A.length?`<div class="wrap" style="max-height:none;margin-top:10px"><table class="apt bkt"><tr><th>${esc(L('Patient'))}</th><th>${esc(L('Bed'))}</th><th>${esc(L('Attending doctor'))}</th><th>${esc(L('Days'))}</th><th></th></tr>${A.map(a=>`<tr><td><b>${esc(a.name||a.ini)}</b> <small class="mut">${esc(a.file||'')}</small></td><td>${esc(a.bedName)}</td><td>${esc(staffName(a.doc)||'—')}</td><td>${daysIn(a.inAt)}</td><td><div class="tacts"><button data-admbill="${esc(a._id)}">${esc(L('Bill'))}</button><button class="pri" data-admout="${esc(a._id)}">${esc(L('Discharge and bill'))}</button></div></td></tr>`).join('')}</table></div>`:`<p class="hint">${esc(L('No one admitted.'))}</p>`}
+ ${O.length?`<h3 style="margin-top:16px">${esc(L('Discharged today'))}</h3><div class="wrap" style="max-height:none"><table class="apt bkt"><tr><th>${esc(L('Patient'))}</th><th>${esc(L('Bed'))}</th><th>${esc(L('Total'))}</th><th></th></tr>${O.map(a=>`<tr><td>${esc(a.name||a.ini)}</td><td>${esc(a.bedName)}</td><td><b>${sar(a.total)}</b></td><td><button data-inv="${esc(a._id)}">${esc(L('Invoice'))}</button></td></tr>`).join('')}</table></div>`:''}</section>`}
+function rateModal(){modal(`<h3>${esc(L('Room rates'))}</h3><p class="hint">SAR per day for each bed type. Used when a patient is admitted.</p><div class="f">${BED_CLS.map(c=>`<label>${esc(L(c))}<input type="number" min="0" data-rate="${esc(c)}" value="${esc(BED_RATE(c)||'')}"></label>`).join('')}</div><div class="bar"><button id="x">${esc(L('Cancel'))}</button><button class="pri" id="rateOk">${esc(L('Save'))}</button></div>`)}
+async function rateSave(){snap();S.bedRates={};document.querySelectorAll('[data-rate]').forEach(i=>{if(+i.value>0)S.bedRates[i.dataset.rate]=+i.value});markDirty();close();await saveNow(true);render()}
+
+// ----- appointments that need approval
+const _setupModal33=setupModal;setupModal=function(){_setupModal33.apply(this,arguments);const on=$('#bkOn');if(on&&!$('#bkAp'))on.closest('.days').insertAdjacentHTML('beforeend',`<label><input type="checkbox" id="bkAp" ${S.bookApprove?'checked':''}>${esc(L('Appointments need approval'))}</label>`)};
+const _setupSave33=setupSave;setupSave=async function(){if($('#bkAp'))S.bookApprove=$('#bkAp').checked;return _setupSave33.apply(this,arguments)};
+const _pubInfo33=pubInfo;pubInfo=function(){return{..._pubInfo33(),approve:!!S.bookApprove}};
+const _bookDo33=bookDo;bookDo=async function(t){if(PT.info&&PT.info.approve){const _set=fb.runTransaction;fb.runTransaction=(db,fn)=>_set(db,tx=>fn(new Proxy(tx,{get(o,k){if(k==='set')return(ref,data,...r)=>{if(data&&data.status==='booked')data={...data,status:'requested'};return o.set(ref,data,...r)};const v=o[k];return typeof v==='function'?v.bind(o):v}})));try{await _bookDo33.apply(this,arguments)}finally{fb.runTransaction=_set}if(PT.v==='mine')toast(L('Waiting for approval'))}else await _bookDo33.apply(this,arguments)};
+async function apptDecide(id,ok){const a=MOD.appt[id];if(!a)return;try{if(ok){await fb.updateDoc(fb.doc(fs,HP('appt'),id),{status:'booked',approvedBy:meDoc.name||'',approvedAt:Date.now()})}else{const b=fb.writeBatch(fs);b.delete(fb.doc(fs,HP('appt'),id,'p','info'));b.delete(fb.doc(fs,HP('appt'),id));await b.commit()}
+ if(a.uid)await sendNotif(a.uid,ok?`Your visit with ${staffName(a.staff)} on ${fmtDate(a.date)} is confirmed.`:`Sorry, your requested visit with ${staffName(a.staff)} on ${fmtDate(a.date)} could not be confirmed. Please choose another time.`);logAct('approve',`Appointment ${ok?'approved':'rejected'}: ${staffName(a.staff)} ${a.date}`)}catch(e){toast(fbErr(e))}}
+function deskApprove(){if(view!=='booking'||!frontDesk())return;document.querySelectorAll('tr[data-appt]').forEach(tr=>{const a=MOD.appt[tr.dataset.appt];if(!a||a.status!=='requested'||tr.dataset.rq)return;tr.dataset.rq=1;const st=tr.querySelector('.lga');if(st){st.className='lga ap-pending';st.textContent=L('Requested')}const t=tr.querySelector('.tacts');if(t)t.innerHTML=`<button class="pri" data-apok2="${esc(a._id)}">${esc(L('Approve'))}</button><button class="danger" data-apno2="${esc(a._id)}">${esc(L('Reject'))}</button>`})}
+async function ptMineStatus(){if(screen!=='patient'||PT.v!=='mine'||!PT.mine)return;for(const m of PT.mine){if(m._st!==undefined||m.startMs<Date.now())continue;m._st='';try{const d=await fb.getDoc(fb.doc(fs,HPx(m.hid,'appt'),m.id));m._st=d.exists()?d.data().status:'gone'}catch(e){m._st='?'}}
+ document.querySelectorAll('[data-ptcan]').forEach(b=>{const m=PT.mine.find(x=>x._k===b.dataset.ptcan||x.id===b.dataset.ptcan);if(!m||!m._st||b.parentNode.querySelector('.ptst'))return;if(m._st==='requested')b.insertAdjacentHTML('beforebegin',`<span class="lga ap-pending ptst">${esc(L('Waiting for approval'))}</span>`);if(m._st==='gone')b.insertAdjacentHTML('beforebegin',`<span class="lga ap-suspended ptst">${esc(L('Not confirmed'))}</span>`)})}
+
+// ----- doctor: my patients
+async function myPtNames(){for(const id in ADM.myAppt){const a=ADM.myAppt[id];if(a._p!==undefined)continue;a._p=null;try{const d=await fb.getDoc(fb.doc(fs,HP('appt'),id,'p','info'));a._p=d.exists()?d.data():{}}catch(e){a._p={}}}if(view==='mypt')render()}
+function myPtHTML(){if(!myStaff)return pageWrap('My patients','',`<p class="hint">Your account is not linked to a doctor row.</p>`);const A=Object.values(ADM.myAppt).filter(a=>a.status!=='noshow').sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)),M=Object.values(ADM.mine);
+ const tm=a=>a.walkin?a.time.slice(1,3)+':'+a.time.slice(3,5):a.time.slice(0,2)+':'+a.time.slice(2);
+ return pageWrap('My patients','',`<h3>${esc(L('Upcoming visits'))} (${A.length})</h3>${!ADM.myOk?`<p class="hint">${L('Loading…')}</p>`:A.length?`<div class="wrap" style="max-height:none"><table class="apt bkt"><tr><th>${esc(L('Date'))}</th><th>${esc(L('Patient'))}</th><th>${esc(L('Status'))}</th><th>${esc(L('Short note'))}</th></tr>${A.map(a=>`<tr><td><b>${esc(fmtDate(a.date))}</b> ${esc(tm(a))}</td><td>${esc((a._p&&a._p.name)||'…')}<small class="mut" style="display:block">${esc((a._p&&a._p.note)||'')}</small></td><td>${pill(a.status==='done'?'ap-active':a.status==='requested'?'ap-pending':'lg-save',a.status)}</td><td><input class="dnote" data-dnote="${esc(a._id)}" value="${esc(a.dnote||'')}" maxlength="120" placeholder="${esc(L('Follow-up next week'))}"></td></tr>`).join('')}</table></div><p class="hint">Short reminders only. Don't write medical details here.</p>`:`<p class="hint">${esc(L('No appointments.'))}</p>`}
+ <h3 style="margin-top:18px">${esc(L('Admitted patients'))} (${M.length})</h3>${M.length?`<div class="wrap" style="max-height:none"><table class="apt bkt"><tr><th>${esc(L('Patient'))}</th><th>${esc(L('Bed'))}</th><th>${esc(L('Days'))}</th></tr>${M.map(a=>`<tr><td><b>${esc(a.name||a.ini)}</b></td><td>${esc(a.bedName)}</td><td>${daysIn(a.inAt)}</td></tr>`).join('')}</table></div>`:`<p class="hint">${esc(L('No one admitted.'))}</p>`}`)}
+
+// ----- staff sign-up: choose doctor or nurse, admin approves as a role
+let apJoin='';
+const _applApprove33=applApprove;applApprove=function(uid){const a=appls[uid];if(!a)return;const f=a.f||{};if(apJoin===uid){apJoin='';return _applApprove33(uid)}
+ modal(`<h3>${esc(L('Approve as'))}: ${esc(f.name||a.contact)}</h3><div class="f"><label>${esc(L('Role'))}<select id="apRole"><option value="pt" ${f.join!=='ft'&&f.join!=='nurse'?'selected':''}>${esc(L('Part-time doctor'))}</option><option value="ft" ${f.join==='ft'?'selected':''}>${esc(L('Full-time doctor'))}</option><option value="nurse" ${f.join==='nurse'?'selected':''}>${esc(L('Nurse'))}</option></select></label><label>${esc(L('Department'))}<select id="apDept"><option value="">—</option>${(S.depts||[]).map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('')}</select></label></div>
+ <div class="bar"><button id="x">${esc(L('Cancel'))}</button><button class="pri" id="apGo" data-uid="${esc(uid)}">${esc(L('Approve'))}</button></div>`)};
+async function applApprove2(uid){const a=appls[uid];if(!a)return;const r=$('#apRole').value,dp=$('#apDept').value,f=a.f||{};close();
+ if(r==='pt'&&!dp){apJoin=uid;return _applApprove33(uid)}
+ if(!(isOwner||(meDoc.hosp||'main')===HID)){toast('You can only approve into your own hospital.');return}
+ try{const b=fb.writeBatch(fs);let st=null;if(r!=='nurse'){st={id:'s'+Date.now().toString(36),name:f.name||a.contact,title:f.title||'GP',emp:'',mob:f.mob||(a.kind==='phone'?a.contact:''),pt:r==='pt',...(dp?{dept:dp}:{})};b.set(fb.doc(fs,'users',uid),{empId:a.contact,name:st.name,role:'employee',staff:st.id,hosp:HID,...(r==='pt'?{pt:true}:{}),...(dp?{dept:dp}:{})})}
+  else b.set(fb.doc(fs,'users',uid),{empId:a.contact,name:f.name||a.contact,role:'nurse',hosp:HID,...(dp?{dept:dp}:{})});
+  b.update(fb.doc(fs,'applicants',uid),{status:'active',hosp:HID,decided:Date.now(),by:authUser.uid,as:r});await b.commit();
+  if(st){snap();S.staff.push(st);markDirty();await saveNow(true)}render();logAct('account',`Approved applicant ${f.name||a.contact} as ${r}`);toast(`${f.name||a.contact} approved. They can sign in now.`);applModal()}catch(e){toast(fbErr(e))}}
+
+// ----- hooks
+const _bedsHTML33=bedsHTML;bedsHTML=function(){return _bedsHTML33()+(admRole()?admPanel():'')};
+const _render33=render;render=function(){_render33.apply(this,arguments);try{deskApprove();ptMineStatus()}catch(e){console.warn('v33',e)}};
+document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('#blRows')||['blDays','blRate','blFee','blDisc'].includes(e.target.id))billTot()});
+let dnT={};document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.dnote){const id=t.dataset.dnote;fb.updateDoc(fb.doc(fs,HP('appt'),id),{dnote:t.value.trim().slice(0,120)}).then(()=>toast(L('Saved'))).catch(er=>toast(fbErr(er)))}});
+document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t||screen!=='app')return;
+ if(t.dataset.disch){e.stopImmediatePropagation();const a=Object.values(ADM.list).find(x=>x.bed===t.dataset.disch);if(a)billModal(a._id,true);else bedAct(t.dataset.disch,'clean');return}
+ if(t.dataset.admbill){billModal(t.dataset.admbill,false);return}if(t.dataset.admout){billModal(t.dataset.admout,true);return}if(t.dataset.inv){invoice(ADM.out[t.dataset.inv]);return}
+ if(t.id==='billAdd'){$('#blRows').insertAdjacentHTML('beforeend',$('#ov .box').dataset.blrow);return}if(t.dataset.blrm!==undefined){t.closest('.bil').remove();billTot();return}
+ if(t.id==='blOk'){t.disabled=true;await billSave(t.dataset.id,!!t.dataset.dis);t.disabled=false;return}
+ if(t.id==='rateBtn'){rateModal();return}if(t.id==='rateOk'){rateSave();return}
+ if(t.dataset.apok2){e.stopImmediatePropagation();t.disabled=true;await apptDecide(t.dataset.apok2,true);return}if(t.dataset.apno2){e.stopImmediatePropagation();if(confirmBox(L('Reject this request?'))){t.disabled=true;await apptDecide(t.dataset.apno2,false)}return}
+ if(t.id==='apGo'){t.disabled=true;await applApprove2(t.dataset.uid);return}},true);
+
+if(!IC.mail)IC.mail='<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>';
 

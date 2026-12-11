@@ -153,6 +153,10 @@ await no('hospital admin cannot change their plan', setDoc(doc(as('admin'), 'hos
 
 console.log('\nv47 operations');
 await ok('support staff marks a bed clean and ready', updateDoc(doc(as('sup'), 'beds/b1'), { st: 'free', ini: '', since: null }));
+await ok('nurse marks a bed occupied (initials)', updateDoc(doc(as('nurse'), 'beds/b1'), { st: 'occ', ini: 'KH', since: now }));
+await no('nurse cannot put a patient name on a bed', updateDoc(doc(as('nurse'), 'beds/b1'), { name: 'Khalid Ali' }));
+await no('nurse cannot add patient details to a bed', updateDoc(doc(as('nurse'), 'beds/b1'), { phone: '0500000000' }));
+await ok('admin renames a bed', updateDoc(doc(as('admin'), 'beds/b1'), { name: 'B1-A' }));
 await ok('nurse logs a cleaning round', addDoc(collection(as('nurse'), 'hkl'), { kind: 'round', area: 'a1', by: 'nurse', at: now }));
 await no('receptionist cannot see housekeeping', getDoc(doc(as('rec'), 'hkl/x')));
 await no('nurse cannot add cleaning areas', addDoc(collection(as('nurse'), 'hka'), { name: 'x' }));

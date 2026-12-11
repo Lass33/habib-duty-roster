@@ -55,6 +55,8 @@ service cloud.firestore {
     // Patient fields: initials or file number only, never a name, ID or phone.
     // v39: clock-in code shown on the department screen; valid for ~2 minutes
     function clockOk(p, c) { return exists(p) && get(p).data.code == c && request.time.toMillis() < get(p).data.until; }
+    // Beds have their own label in "name" (for example "B1"): only an admin may change it, and patient details are still refused.
+    function bedOk(d, old) { return d.get('ini', '') is string && d.get('ini', '').size() <= 12 && !d.keys().hasAny(['patient', 'nid', 'phone', 'diagnosis']) && d.get('name', '') == old.get('name', ''); }
     function iniOk(d) { return d.get('ini', '') is string && d.get('ini', '').size() <= 12 && !d.keys().hasAny(['name', 'patient', 'nid', 'phone']); }
     function mainCfg() { return /databases/$(database)/documents/app/config; }
     function hospCfg(h) { return /databases/$(database)/documents/hospitals/$(h)/app/config; }
@@ -448,7 +450,7 @@ service cloud.firestore {
     match /beds/{id} {
       allow read: if bedOf('main');
       allow create, delete: if adminOf('main');
-      allow update: if bedOf('main') && iniOk(request.resource.data);
+      allow update: if adminOf('main') || (bedOf('main') && bedOk(request.resource.data, resource.data));
     }
     match /ot/{id} {
       allow read: if otOf('main');
@@ -888,7 +890,7 @@ service cloud.firestore {
       match /beds/{id} {
         allow read: if bedOf(h);
         allow create, delete: if adminOf(h);
-        allow update: if bedOf(h) && iniOk(request.resource.data);
+        allow update: if adminOf(h) || (bedOf(h) && bedOk(request.resource.data, resource.data));
       }
       match /ot/{id} {
         allow read: if otOf(h);

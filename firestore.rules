@@ -836,6 +836,10 @@ service cloud.firestore {
           && !request.resource.data.keys().hasAny(['icd', 'dx', 'member', 'memberId', 'mrn', 'nationalId', 'iqama'])
           && request.resource.data.file is string && request.resource.data.file.matches('^([A-Z]{1,4}|[A-Z]{0,4}[ -]?[0-9][0-9A-Z/-]{0,15})$') && request.resource.data.amt is number;
       }
+      // ----- v52: the super admin may fill and empty DEMO hospitals with sample data (never real hospitals)
+      match /{coll}/{doc=**} {
+        allow write: if isSuper() && get(/databases/$(database)/documents/hospitals/$(h)).data.get('plan', {}).get('status', '') == 'demo';
+      }
       match /claimcfg/{id} {
         allow read: if adminOf(h) || finOf(h);
         allow write: if adminOf(h);

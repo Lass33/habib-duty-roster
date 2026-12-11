@@ -48,6 +48,7 @@ await env.withSecurityRulesDisabled(async c => {
   await setDoc(doc(db, 'payslip/s1_2026-12'), { sid: 's1', ym: '2026-12', net: 11000 });
   await setDoc(doc(db, 'payslip/s2_2026-12'), { sid: 's2', ym: '2026-12', net: 9000 });
   await setDoc(doc(db, 'linen/ward-3a'), { ward: 'Ward 3A', items: {} });
+  await setDoc(doc(db, 'hospitals/demo-x'), { name: 'Demo Hospital', plan: { status: 'demo' } });
   await setDoc(doc(db, 'beds/b1'), { ward: 'Ward 3A', name: 'B1', st: 'clean', ini: '', since: now });
 });
 const as = uid => env.authenticatedContext(uid).firestore(), anon = env.unauthenticatedContext().firestore();
@@ -214,6 +215,11 @@ await no('finance cannot change claim settings', setDoc(doc(as('fin'), 'claimcfg
 await ok('admin changes claim settings', setDoc(doc(as('admin'), 'claimcfg/cfg'), { mode: 'test', ins: [] }));
 await no('finance cannot read the FHIR key', getDoc(doc(as('fin'), 'fhirkey/key')));
 await ok('admin makes a FHIR key', setDoc(doc(as('admin'), 'fhirkey/key'), { hash: 'abc', last4: '1234' }));
+
+console.log('\nDemo hospital sample data');
+await ok('super admin fills a demo hospital (ticket already in progress)', setDoc(doc(as('owner'), 'hospitals/demo-x/tix/t1'), { status: 'work', by: 'someone' }));
+await no('super admin cannot do the same in a real hospital', setDoc(doc(as('owner'), 'hospitals/h2/tix/t1'), { status: 'work', by: 'someone' }));
+await no('hospital admin cannot use the demo shortcut', setDoc(doc(as('admin'), 'hospitals/demo-x/tix/t2'), { status: 'work', by: 'someone' }));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 await env.cleanup(); process.exit(fail ? 1 : 0);

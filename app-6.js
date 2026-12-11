@@ -372,7 +372,7 @@ const _render50=render;render=function(){_render50.apply(this,arguments);try{app
 function v50Title(){if(screen!=='app')return;const h=document.querySelector('.modp .modh h2');if(!h||h.dataset.v50)return;h.dataset.v50=1;
  const t=h.textContent.trim(),i=t.lastIndexOf(' ');if(i>0)h.innerHTML=esc(t.slice(0,i))+' <span class="hl">'+esc(t.slice(i+1))+'</span>';
  const g=typeof NAV_G!=='undefined'&&NAV_G[view];const box=h.closest('.ptw')||h.parentNode;if(g&&!box.querySelector('.eyebrow'))box.insertAdjacentHTML('afterbegin',`<span class="eyebrow">${esc(L(g))}</span>`)}
-Object.assign(AR,{'Hospital operations, in one place':'تشغيل المستشفى في مكان واحد','Sign in':'تسجيل الدخول','Setting up a new roster?':'تجهيز جدول جديد؟'});
+Object.assign(AR,{'That hospital is no longer available. Opening your main hospital.':'هذا المستشفى لم يعد متاحاً. سيتم فتح مستشفاك الرئيسي.','Hospital operations, in one place':'تشغيل المستشفى في مكان واحد','Sign in':'تسجيل الدخول','Setting up a new roster?':'تجهيز جدول جديد؟'});
 
 const _loginPage50=loginPage;loginPage=function(){let h=_loginPage50.apply(this,arguments);
  h=h.replace(/<div class="lg2brand">[\s\S]*?<\/div>/,`<div class="lg2brand lassb"><img class="lasswm" src="${dark()?LASS_WMD:LASS_WM}" alt="Lass"><span class="lasstag">${esc(L('Hospital operations, in one place'))}</span></div>`);

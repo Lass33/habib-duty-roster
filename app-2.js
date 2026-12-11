@@ -491,7 +491,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
 }});
 
 // ---------- accounts, roles and live data (Firebase)
-const APPV='v50',FBV='10.12.2',LOGIN_DOMAIN='example.com';
+const APPV='v50.1',FBV='10.12.2',LOGIN_DOMAIN='example.com';
 const FBC=window.FIREBASE_CONFIG||{};
 const C_=(c,d,h,hrs,cat)=>({c,d,h,hrs,cat,min:0});
 const DEFAULT_CODES=[C_('D','Day shift','8:00-20:00',12,'day'),C_('E','Evening shift','10:00-22:00',12,'evening'),C_('N','Night shift','20:00-8:00',12,'night'),C_('AD','Admin day','9:00-19:00',10,'admin'),C_('OR','Orientation','',0,'admin'),C_('AL','Annual leave','',0,'leave'),C_('EL','Eid leave','',0,'leave'),C_('EmL','Emergency leave','',0,'leave'),C_('SL','Sick leave','',0,'leave'),C_('OFF','Off request','',0,'off')];
@@ -551,7 +551,7 @@ function stopData(){unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];remote.cfg
 function subscribeData(){stopData();try{subscribeReqs()}catch(e){console.error(e)}const admin=(meDoc&&meDoc.role==='admin')||isOwner;let gotCfg=false,gotSch=false,gotPriv=!admin;
  const slow=setTimeout(()=>{if(!ready){syncState='slow';status()}},10000);
  const first=()=>{if(!gotCfg||!gotSch||!gotPriv||ready)return;ready=true;clearTimeout(slow);syncState='saved';
-  if(!remote.cfg){if(!authUser){screen='login';gateMsg='';render();return}screen='noaccess';gateMsg='The roster has not been set up yet.';render();return}
+  if(!remote.cfg){if(!authUser){screen='login';gateMsg='';render();return}if(HID!=='main'){try{localStorage.removeItem('hmg_hid')}catch(e){}HID=isOwner?'main':((meDoc&&meDoc.hosp)||'main');if(HID!=='main'||isOwner){toast(L('That hospital is no longer available. Opening your main hospital.'));subscribeData();return}}screen='noaccess';gateMsg='The roster has not been set up yet.';render();return}
   screen='app';fromRemote();applyDoc();render()};
  const fail=e=>{clearTimeout(slow);if(e&&e.code==='permission-denied'){if(!authUser){screen='login';render();return}if(!meDoc){screen='noaccess';render();return}}syncState='error';status()};
  unsubs.push(fb.onSnapshot(fb.doc(fs,HP('app/config')),sn=>{remote.cfg=sn.exists()?sn.data():null;if(sn.exists())last['app/config']=stable(sn.data());gotCfg=true;if(!ready)first();else onRemote()},fail));

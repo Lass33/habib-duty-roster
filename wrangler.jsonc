@@ -8,8 +8,9 @@
     "binding": "ASSETS",
     "run_worker_first": ["/api/*", "/fhir/*"]
   },
-  // Nightly database backup. Create the bucket "roster-backups" in Cloudflare (R2) BEFORE uploading this file.
-  "r2_buckets": [{ "binding": "BACKUPS", "bucket_name": "roster-backups" }],
+  // Nightly server backups are OFF (they need a Cloudflare R2 bucket, which asks for a card).
+  // To turn them on later: create the R2 bucket "roster-backups", then put this line back:
+  // "r2_buckets": [{ "binding": "BACKUPS", "bucket_name": "roster-backups" }],
   // 00:00 UTC = 03:00 Saudi time (backup); 15:00 UTC = 18:00 Saudi time (appointment reminders)
   "triggers": { "crons": ["0 0 * * *", "0 15 * * *"] },
   // Keep the settings you type in the Cloudflare dashboard when a new version is deployed.

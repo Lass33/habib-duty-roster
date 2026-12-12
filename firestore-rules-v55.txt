@@ -1,0 +1,1039 @@
+rules_version = '2';
+// v47: support services role; housekeeping, transport, meals, waste, linen, file tracking, visitors, emergency codes, ID cards, price list, doctor fees, payroll.
+// Duty roster security rules (v37): adds controlled-drug second confirmation (ctrl) and sterile trays (trays).
+// v35: adds doctor photos (photos), readable by anyone for the public page.
+// v34: adds patient messages (msg).
+// v33: adds admissions and discharge bills (adm), appointment requests needing approval, nurse sign-up approval.
+// v32: adds front-desk payments (pay) and online payment ids on appointments.
+// v21: adds branches (users.hosps), nurse role, ER board, beds, operating theatre, expiry batches: several hospitals, heads of department, part-time applicants, leave, jobs, patient booking.
+// The main hospital keeps its data at the top level (as before); other hospitals live under /hospitals/{id}/.
+// Super admin (meta/owner): everything in every hospital. Hospital admin: only their hospital.
+// Employee: only their own doctor's row, and not in locked months. Viewer: read only.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function myDocPath() { return /databases/$(database)/documents/users/$(request.auth.uid); }
+    function hasMe() { return signedIn() && exists(myDocPath()); }
+    function me() { return get(myDocPath()).data; }
+    function active() { return hasMe() && me().get('disabled', false) != true; }
+    function myHosp() { return me().get('hosp', 'main'); }
+    // A person works in their own hospital plus any extra branches the super admin gave them.
+    function inH(h) { return myHosp() == h || me().get('hosps', []).hasAny([h]); }
+    function ownerPath() { return /databases/$(database)/documents/meta/owner; }
+    function isSuper() { return signedIn() && exists(ownerPath()) && get(ownerPath()).data.uid == request.auth.uid; }
+    function anyAdmin() { return isSuper() || (active() && me().role == 'admin'); }
+    function adminOf(h) { return isSuper() || (active() && me().role == 'admin' && inH(h)); }
+    function empOf(h) { return active() && me().role == 'employee' && inH(h); }
+    function headOf(h) { return active() && me().role == 'head' && inH(h); }
+    function anyHead() { return active() && me().role == 'head'; }
+    function headPerm(p, k) { return get(p).data.get('perms', {}).get('head', {}).get(k, k != 'booking') == true; }
+    function receptionOf(h) { return active() && me().role == 'reception' && inH(h); }
+    function hrOf(h) { return active() && me().role == 'hr' && inH(h); }
+    function anyHr() { return active() && me().role == 'hr'; }
+    // v41: a pharmacist has the same stock rights as a store officer (items, batches, controlled drugs)
+    function storeOf(h) { return active() && me().role in ['store', 'pharm'] && inH(h); }
+    function qualityOf(h) { return active() && me().role == 'quality' && inH(h); }
+    function finOf(h) { return active() && me().role == 'fin' && inH(h); }
+    function maintOf(h) { return active() && me().role == 'maint' && inH(h); }
+    function buyerOf(h) { return adminOf(h) || storeOf(h) || headOf(h) || maintOf(h); }
+    function memberOf(h) { return isSuper() || (active() && inH(h)); }
+    function nurseOf(h) { return active() && me().role == 'nurse' && inH(h); }
+    // v47: support services (housekeeping, porters, kitchen, laundry) and who may use each operations page
+    function supportOf(h) { return active() && me().role == 'support' && inH(h); }
+    function staffOf(h) { return isSuper() || (active() && inH(h) && me().role != 'viewer'); }
+    function hkOf(h) { return adminOf(h) || headOf(h) || nurseOf(h) || maintOf(h) || supportOf(h); }
+    function trOf(h) { return adminOf(h) || headOf(h) || empOf(h) || nurseOf(h) || receptionOf(h) || supportOf(h); }
+    function dietOf(h) { return adminOf(h) || headOf(h) || nurseOf(h) || supportOf(h); }
+    function wasteOf(h) { return adminOf(h) || headOf(h) || nurseOf(h) || maintOf(h) || supportOf(h) || qualityOf(h); }
+    function linenOf(h) { return adminOf(h) || headOf(h) || nurseOf(h) || supportOf(h); }
+    function mrfOf(h) { return adminOf(h) || headOf(h) || empOf(h) || nurseOf(h) || receptionOf(h); }
+    function visOf(h) { return adminOf(h) || receptionOf(h) || nurseOf(h) || headOf(h); }
+    function noNames(d) { return !d.keys().hasAny(['name', 'patient', 'nid', 'phone', 'diagnosis']); }
+    function erOf(h) { return adminOf(h) || headOf(h) || empOf(h) || nurseOf(h) || receptionOf(h); }
+    function bedOf(h) { return adminOf(h) || headOf(h) || empOf(h) || nurseOf(h) || maintOf(h) || supportOf(h); }
+    function otOf(h) { return adminOf(h) || headOf(h) || empOf(h) || nurseOf(h); }
+    // Patient fields: initials or file number only, never a name, ID or phone.
+    // v39: clock-in code shown on the department screen; valid for ~2 minutes
+    function clockOk(p, c) { return exists(p) && get(p).data.code == c && request.time.toMillis() < get(p).data.until; }
+    // Beds have their own label in "name" (for example "B1"): only an admin may change it, and patient details are still refused.
+    function bedOk(d, old) { return d.get('ini', '') is string && d.get('ini', '').size() <= 12 && !d.keys().hasAny(['patient', 'nid', 'phone', 'diagnosis']) && d.get('name', '') == old.get('name', ''); }
+    function iniOk(d) { return d.get('ini', '') is string && d.get('ini', '').size() <= 12 && !d.keys().hasAny(['name', 'patient', 'nid', 'phone']); }
+    function mainCfg() { return /databases/$(database)/documents/app/config; }
+    function hospCfg(h) { return /databases/$(database)/documents/hospitals/$(h)/app/config; }
+    function isSetUp(p) { return exists(p); }
+    function cfg(p) { return get(p).data; }
+    function canRead(h, p) { return memberOf(h) || (exists(p) && get(p).data.get('publicView', false) == true); }
+
+    // ===== Main hospital (top level) =====
+    match /app/{docId} {
+      allow read: if canRead('main', mainCfg());
+      allow create: if docId == 'config' && (isSuper() || (signedIn() && !isSetUp(mainCfg())
+                    && getAfter(myDocPath()).data.role == 'admin'));
+      allow update, delete: if adminOf('main');
+    }
+
+    // Mobile numbers: admins only
+    match /private/{docId} {
+      allow read, write: if docId == 'pay' && finOf('main');
+      allow read, write: if adminOf('main');
+    }
+
+    // One document per doctor with all their shifts
+    match /sched/{staffId} {
+      allow read: if canRead('main', mainCfg());
+      allow write: if adminOf('main');
+      // Doctors no longer write their row directly: they send a proposal to /props for the manager to approve.
+    }
+
+    // Patients seen: one document per doctor per day ("<uid>_<YYYY-MM-DD>")
+    match /pt/{docId} {
+      allow get: if adminOf('main') || (memberOf('main') && docId.matches('^' + request.auth.uid + '_.*$'));
+      allow list: if adminOf('main') || (memberOf('main') && resource.data.uid == request.auth.uid);
+      allow write: if adminOf('main');
+      allow create, update: if empOf('main')
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.staff == me().staff
+        && docId == request.auth.uid + '_' + request.resource.data.date;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // Change requests: a doctor asks for a day off, a swap or cover; only admins decide
+    match /req/{id} {
+      allow read: if adminOf('main') || (signedIn() && resource.data.uid == request.auth.uid)
+                  || (empOf('main') && resource.data.get('other', '') == me().staff);
+      allow create: if empOf('main')
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.staff == me().staff
+        && request.resource.data.status == 'pending';
+      allow update: if adminOf('main');
+      allow delete: if adminOf('main') || (signedIn() && resource.data.uid == request.auth.uid && resource.data.status == 'pending');
+    }
+
+    // Activity log: everyone writes their own entries, only admins read, nobody edits or deletes
+    match /log/{id} {
+      allow read: if adminOf('main');
+      allow create: if (active() || isSuper()) && request.resource.data.uid == request.auth.uid
+        && request.resource.data.at is number;
+      allow update: if false;
+      // v40: retention — admins may delete entries older than one year, never newer
+      allow delete: if adminOf('main') && resource.data.at < request.time.toMillis() - 31536000000;
+    }
+
+    // ----- v14: availability, leave, jobs, applications, patient booking
+    match /avail/{staffId} {
+      allow read: if signedIn();
+      allow write: if adminOf('main') || (headOf('main') && headPerm(mainCfg(), 'leave'));
+      allow create, update: if (empOf('main') || headOf('main')) && me().get('staff', '') == staffId
+        && request.resource.data.status == 'pending'
+        && request.resource.data.get('pub', null) == (resource == null ? null : resource.data.get('pub', null));
+    }
+    match /leave/{id} {
+      allow read: if adminOf('main') || headOf('main') || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if (empOf('main') || headOf('main')) && request.resource.data.uid == request.auth.uid
+        && request.resource.data.staff == me().get('staff', '') && request.resource.data.status == 'pending';
+      allow update: if adminOf('main')
+        || (headOf('main') && headPerm(mainCfg(), 'leave') && (me().get('dept', '') == '' || resource.data.dept == me().dept))
+        || (signedIn() && resource.data.uid == request.auth.uid && resource.data.status in ['pending', 'changes']
+            && request.resource.data.status == 'pending' && request.resource.data.uid == request.auth.uid);
+      allow delete: if adminOf('main') || (signedIn() && resource.data.uid == request.auth.uid && resource.data.status in ['pending', 'changes']);
+    }
+    match /props/{staffId} {
+      allow read: if adminOf('main') || headOf('main') || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create, update: if adminOf('main') || (empOf('main') && me().get('staff', '') == staffId
+        && request.resource.data.staff == staffId && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'pending');
+      allow delete: if adminOf('main');
+    }
+    match /queue/{day} {
+      allow read: if true;
+      allow write: if adminOf('main') || receptionOf('main');
+      allow create: if signedIn() && request.resource.data.n == 1 && request.resource.data.keys().hasOnly(['n', 'date']);
+      allow update: if signedIn() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['n']) && request.resource.data.n == resource.data.get('n', 0) + 1;
+    }
+    match /stats/{ym} {
+      allow read: if adminOf('main');
+      allow create, update: if signedIn();
+    }
+    // ----- v20 ERP: staff records, inventory, purchasing
+    match /hrrec/{sid} {
+      allow read: if adminOf('main') || hrOf('main') || ((empOf('main') || headOf('main')) && me().get('staff', '') == sid)
+          || (headOf('main') && resource.data.get('dept', '') != '' && resource.data.get('dept', '') == me().get('dept', '-'));
+      allow write: if adminOf('main') || hrOf('main');
+      match /{sub}/{fid} {
+        allow read: if adminOf('main') || hrOf('main') || ((empOf('main') || headOf('main')) && me().get('staff', '') == sid);
+        allow write: if adminOf('main') || hrOf('main');
+      }
+    }
+    match /items/{id} {
+      allow read: if buyerOf('main') || nurseOf('main');
+      allow write: if adminOf('main') || storeOf('main');
+    }
+    match /moves/{id} {
+      allow read: if adminOf('main') || storeOf('main');
+      allow create: if (adminOf('main') || storeOf('main')) && request.resource.data.by == request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /sreq/{id} {
+      allow read: if adminOf('main') || storeOf('main') || headOf('main') || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if (buyerOf('main') || nurseOf('main')) && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'pending';
+      allow update: if adminOf('main') || storeOf('main');
+      allow delete: if adminOf('main') || (signedIn() && resource.data.uid == request.auth.uid && resource.data.status == 'pending');
+    }
+    match /pr/{id} {
+      allow read: if buyerOf('main');
+      allow create: if buyerOf('main') && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'pending';
+      allow update: if adminOf('main') || (storeOf('main') && resource.data.status in ['approved', 'ordered']
+        && request.resource.data.status in ['ordered', 'received']);
+      allow delete: if adminOf('main') || (signedIn() && resource.data.uid == request.auth.uid && resource.data.status == 'pending');
+    }
+    match /suppliers/{id} {
+      allow read: if buyerOf('main');
+      allow write: if adminOf('main') || storeOf('main');
+    }
+    // ----- v37: controlled drugs need a second person; sterile instrument trays
+    match /ctrl/{id} {
+      allow read: if adminOf('main') || storeOf('main');
+      allow create: if (adminOf('main') || storeOf('main')) && request.resource.data.by == request.auth.uid && request.resource.data.status == 'pending';
+      allow update: if (adminOf('main') || storeOf('main')) && resource.data.by != request.auth.uid && resource.data.status == 'pending'
+        && request.resource.data.witness == request.auth.uid;
+      allow delete: if false;
+    }
+    // ----- v39: shift swap board (doctors offer, colleagues take, admin approves)
+    match /swapb/{id} {
+      allow read: if memberOf('main');
+      allow create: if empOf('main') && request.resource.data.uid == request.auth.uid
+        && request.resource.data.staff == me().staff && request.resource.data.status == 'open';
+      allow update: if adminOf('main')
+        || (empOf('main') && resource.data.status == 'open' && resource.data.uid != request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','claimBy','claimStaff','claimName','claimDate','claimAt'])
+            && request.resource.data.status == 'claimed' && request.resource.data.claimBy == request.auth.uid
+            && request.resource.data.claimStaff == me().staff)
+        || (signedIn() && resource.data.uid == request.auth.uid && resource.data.status in ['open', 'claimed']
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+            && request.resource.data.status == 'withdrawn');
+      allow delete: if adminOf('main');
+    }
+    // ----- v39: attendance. Time comes from the server; the QR code must be the current one.
+    match /att/{id} {
+      allow read: if adminOf('main') || headOf('main') || hrOf('main') || finOf('main') || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if memberOf('main') && id == request.auth.uid + '_' + request.resource.data.date
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.staff == me().get('staff', '')
+        && request.resource.data.in == request.time
+        && !request.resource.data.keys().hasAny(['out'])
+        && clockOk(/databases/$(database)/documents/private/clock, request.resource.data.code);
+      allow update: if adminOf('main')
+        || (signedIn() && resource.data.uid == request.auth.uid && !resource.data.keys().hasAny(['out'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['out', 'code'])
+            && request.resource.data.out == request.time
+            && clockOk(/databases/$(database)/documents/private/clock, request.resource.data.code));
+      allow delete: if adminOf('main');
+    }
+    // ----- v40: incidents and complaints (initials only, no patient names)
+    match /inc/{id} {
+      allow read: if adminOf('main') || headOf('main') || qualityOf('main') || (signedIn() && resource.data.by == request.auth.uid);
+      allow create: if memberOf('main') && request.resource.data.by == request.auth.uid
+        && request.resource.data.status == 'new' && iniOk(request.resource.data);
+      allow update: if adminOf('main') || headOf('main') || qualityOf('main');
+      allow delete: if adminOf('main');
+    }
+    // ----- v40: policies and SOPs; staff may only add their own signature for the current version
+    match /pol/{id} {
+      allow read: if memberOf('main');
+      allow create, delete: if adminOf('main') || qualityOf('main');
+      allow update: if adminOf('main') || qualityOf('main')
+        || (memberOf('main') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['signs'])
+            && request.resource.data.signs.diff(resource.data.get('signs', {})).affectedKeys().hasOnly([request.auth.uid])
+            && request.resource.data.signs[request.auth.uid].v == resource.data.ver);
+    }
+    // ----- v40: equipment register and breakdown tickets
+    match /equip/{id} {
+      allow read: if memberOf('main');
+      allow write: if adminOf('main') || maintOf('main');
+    }
+    match /tix/{id} {
+      allow read: if memberOf('main');
+      allow create: if memberOf('main') && request.resource.data.by == request.auth.uid && request.resource.data.status == 'open';
+      allow update: if adminOf('main') || maintOf('main');
+      allow delete: if adminOf('main');
+    }
+    // ----- v40: patient feedback, only for the patient's own finished visit
+    match /pfb/{id} {
+      allow read: if adminOf('main') || headOf('main') || qualityOf('main') || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && exists(/databases/$(database)/documents/appt/$(id)) && get(/databases/$(database)/documents/appt/$(id)).data.uid == request.auth.uid && get(/databases/$(database)/documents/appt/$(id)).data.status == 'done'
+        && request.resource.data.stars is int && request.resource.data.stars >= 1 && request.resource.data.stars <= 5
+        && request.resource.data.text is string && request.resource.data.text.size() <= 500;
+      allow update, delete: if adminOf('main');
+    }
+    // ----- v42: error reports. Signed-in users add short error texts (no patient data); only admins read or clear them.
+    match /errs/{id} {
+      allow read, delete: if adminOf('main');
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.msg is string && request.resource.data.msg.size() <= 300
+        && request.resource.data.keys().hasOnly(['msg', 'src', 'view', 'role', 'v', 'ua', 'uid', 'at']);
+      allow update: if false;
+    }
+    // ----- v45: shift handover (initials only), announcements, reception check-in code
+    match /ho/{id} {
+      allow read: if adminOf('main') || headOf('main') || empOf('main') || nurseOf('main');
+      allow create: if (adminOf('main') || headOf('main') || empOf('main') || nurseOf('main')) && request.resource.data.from == request.auth.uid
+        && !request.resource.data.keys().hasAny(['name', 'patient', 'nid', 'phone']) && request.resource.data.items.size() <= 40;
+      allow update: if adminOf('main') || ((headOf('main') || empOf('main') || nurseOf('main'))
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ack'])
+        && request.resource.data.ack.diff(resource.data.get('ack', {})).affectedKeys().hasOnly([request.auth.uid]));
+      allow delete: if adminOf('main');
+    }
+    match /ann/{id} {
+      allow read: if memberOf('main');
+      allow create, delete: if adminOf('main') || headOf('main') || qualityOf('main');
+      allow update: if adminOf('main') || headOf('main') || qualityOf('main')
+        || (memberOf('main') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reads'])
+            && request.resource.data.reads.diff(resource.data.get('reads', {})).affectedKeys().hasOnly([request.auth.uid]));
+    }
+    match /kiosk/{id} {
+      allow read, write: if adminOf('main') || receptionOf('main');
+    }
+    // ----- v47: operations (housekeeping, transport, meals, waste, linen, file tracking, visitors, emergency codes, ID cards) and money
+    match /hka/{id} {
+      allow read: if hkOf('main');
+      allow write: if adminOf('main') || headOf('main');
+    }
+    match /hkl/{id} {
+      allow read: if hkOf('main');
+      allow create: if hkOf('main') && request.resource.data.by == request.auth.uid;
+      allow update: if false;
+      allow delete: if adminOf('main');
+    }
+    match /tr/{id} {
+      allow read: if trOf('main');
+      allow create: if trOf('main') && request.resource.data.by == request.auth.uid && request.resource.data.status == 'new' && iniOk(request.resource.data);
+      allow update: if ((adminOf('main') || supportOf('main')) && iniOk(request.resource.data))
+        || (signedIn() && resource.data.by == request.auth.uid && resource.data.status == 'new'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) && request.resource.data.status == 'cancel');
+      allow delete: if adminOf('main');
+    }
+    match /diet/{bed} {
+      allow read: if dietOf('main');
+      allow create, update: if (adminOf('main') || headOf('main') || nurseOf('main')) && iniOk(request.resource.data) && request.resource.data.note.size() <= 80;
+      allow delete: if adminOf('main') || headOf('main') || nurseOf('main');
+    }
+    match /dietd/{day} {
+      allow read: if dietOf('main');
+      allow create, update: if dietOf('main') && request.resource.data.keys().hasOnly(['served']);
+    }
+    match /waste/{id} {
+      allow read: if wasteOf('main');
+      allow create: if wasteOf('main') && request.resource.data.by == request.auth.uid && request.resource.data.kg is number;
+      allow update, delete: if adminOf('main');
+    }
+    match /linen/{w} {
+      allow read, update: if linenOf('main');
+      allow create, delete: if adminOf('main') || headOf('main');
+    }
+    match /linenl/{id} {
+      allow read: if linenOf('main');
+      allow create: if linenOf('main') && request.resource.data.by == request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /mrf/{f} {
+      allow read: if mrfOf('main');
+      allow create, update: if mrfOf('main') && noNames(request.resource.data);
+      allow delete: if adminOf('main');
+    }
+    match /vis/{id} {
+      allow read: if visOf('main');
+      allow create: if (adminOf('main') || receptionOf('main')) && request.resource.data.by == request.auth.uid && request.resource.data.id4.size() <= 4;
+      allow update: if adminOf('main') || receptionOf('main');
+      allow delete: if adminOf('main');
+    }
+    match /codes/{id} {
+      allow read: if memberOf('main');
+      allow create: if staffOf('main') && request.resource.data.by == request.auth.uid && request.resource.data.status == 'active';
+      allow update: if adminOf('main') || headOf('main') || nurseOf('main') || (signedIn() && resource.data.by == request.auth.uid)
+        || (staffOf('main') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['resp'])
+            && request.resource.data.resp.diff(resource.data.get('resp', {})).affectedKeys().hasOnly([request.auth.uid]));
+      allow delete: if adminOf('main');
+    }
+    match /badge/{t} {
+      allow read: if true;
+      allow write: if adminOf('main') || hrOf('main');
+    }
+    match /svc/{id} {
+      allow read: if memberOf('main');
+      allow write: if adminOf('main') || finOf('main');
+    }
+    match /dfee/{id} {
+      allow read, write: if adminOf('main') || finOf('main');
+    }
+    match /sal/{id} {
+      allow read: if adminOf('main') || finOf('main') || hrOf('main');
+      allow write: if adminOf('main') || finOf('main');
+    }
+    match /payrun/{ym} {
+      allow read: if adminOf('main') || finOf('main') || hrOf('main');
+      allow write: if adminOf('main') || finOf('main');
+    }
+    match /payslip/{id} {
+      allow read: if adminOf('main') || finOf('main') || hrOf('main') || (memberOf('main') && resource.data.sid == me().get('staff', '-'));
+      allow write: if adminOf('main') || finOf('main');
+    }
+    // ----- v48: compliance checklist (admins and quality officers)
+    match /comp/{fw} {
+      allow read, write: if adminOf('main') || qualityOf('main');
+    }
+    // ----- v49: risk register and internal audits (admins and quality officers)
+    match /risk/{id} {
+      allow read, write: if adminOf('main') || qualityOf('main');
+    }
+    match /aud/{id} {
+      allow read, write: if adminOf('main') || qualityOf('main');
+    }
+    // ----- v49: insurance claims, tracking only (finance and admins). No diagnosis, member or patient-name fields.
+    match /claim/{id} {
+      allow read, delete: if adminOf('main') || finOf('main');
+      allow create, update: if (adminOf('main') || finOf('main')) && noNames(request.resource.data)
+        && !request.resource.data.keys().hasAny(['icd', 'dx', 'member', 'memberId', 'mrn', 'nationalId', 'iqama'])
+        && request.resource.data.file is string && request.resource.data.file.matches('^([A-Z]{1,4}|[A-Z]{0,4}[ -]?[0-9][0-9A-Z/-]{0,15})$') && request.resource.data.amt is number;
+    }
+    match /claimcfg/{id} {
+      allow read: if adminOf('main') || finOf('main');
+      allow write: if adminOf('main');
+    }
+    // ----- v49: FHIR API key (hash only; the server reads it with its own account)
+    match /fhirkey/{id} {
+      allow read, write: if adminOf('main');
+    }
+
+    match /trays/{id} {
+      allow read, create, update: if adminOf('main') || storeOf('main') || otOf('main');
+      allow delete: if adminOf('main');
+    }
+    // ----- v35: doctor photos (small, max ~120 KB), shown on the public page and in booking.
+    match /photos/{sid} {
+      allow read: if true;
+      allow write: if adminOf('main') && request.resource.data.img is string && request.resource.data.img.size() < 150000;
+      allow delete: if adminOf('main');
+    }
+    // ----- v34: patient messages. Patients see only their own; admin and reception answer.
+    match /msg/{id} {
+      allow read: if adminOf('main') || receptionOf('main') || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'open'
+        && request.resource.data.replies.size() == 0 && request.resource.data.text is string && request.resource.data.text.size() <= 1000;
+      allow update: if adminOf('main') || receptionOf('main')
+        || (signedIn() && resource.data.uid == request.auth.uid && request.resource.data.uid == resource.data.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['replies', 'status', 'last'])
+            && request.resource.data.status == 'open' && request.resource.data.replies.size() == resource.data.replies.size() + 1);
+      allow delete: if adminOf('main');
+    }
+    // ----- v33: admissions and discharge bills. Doctors read only their own patients.
+    match /adm/{id} {
+      allow read: if adminOf('main') || receptionOf('main') || nurseOf('main') || headOf('main') || finOf('main')
+        || (empOf('main') && resource.data.get('doc', '') == me().get('staff', '-'));
+      allow create, update: if adminOf('main') || receptionOf('main') || nurseOf('main') || headOf('main');
+      allow delete: if adminOf('main');
+    }
+    // ----- v32: front-desk payments (receipts). Nobody edits a receipt; only the admin can delete one.
+    match /pay/{id} {
+      allow read: if adminOf('main') || receptionOf('main') || finOf('main');
+      allow create: if (adminOf('main') || receptionOf('main')) && request.resource.data.by == request.auth.uid
+        && request.resource.data.net is number && request.resource.data.net >= 0;
+      allow update: if false;
+      allow delete: if adminOf('main');
+    }
+    // ----- v21: ER board, beds, operating theatre (initials or file number only)
+    match /er/{id} {
+      allow read: if erOf('main');
+      allow create, update: if erOf('main') && iniOk(request.resource.data) && request.resource.data.ini.size() > 0;
+      allow delete: if adminOf('main');
+    }
+    match /beds/{id} {
+      allow read: if bedOf('main');
+      allow create, delete: if adminOf('main');
+      allow update: if adminOf('main') || (bedOf('main') && bedOk(request.resource.data, resource.data));
+    }
+    match /ot/{id} {
+      allow read: if otOf('main');
+      allow create, update: if otOf('main') && iniOk(request.resource.data);
+      allow delete: if adminOf('main');
+    }
+    match /jobs/{id} {
+      allow read: if true;
+      allow write: if adminOf('main') || hrOf('main') || (headOf('main') && headPerm(mainCfg(), 'jobs'));
+    }
+    match /apps/{id} {
+      allow read: if adminOf('main') || hrOf('main') || (headOf('main') && headPerm(mainCfg(), 'jobs')) || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid && request.resource.data.stage == 'submitted';
+      allow update: if adminOf('main') || hrOf('main') || (headOf('main') && headPerm(mainCfg(), 'jobs'));
+      allow delete: if adminOf('main') || (signedIn() && resource.data.uid == request.auth.uid && resource.data.stage == 'submitted');
+    }
+    // Public information for patients and applicants (hospital name, departments, doctor names, booking rules)
+    match /pub/{docId} {
+      allow read: if true;
+      allow write: if adminOf('main');
+    }
+    // Appointments: the main document holds only the doctor, time and patient account id.
+    // The patient's name and phone are in /p/info, visible only to the patient, the doctor and admins.
+    match /appt/{id} {
+      allow read: if signedIn();
+      allow create: if adminOf('main') || receptionOf('main') || signedIn() && request.resource.data.uid == request.auth.uid
+        && get(/databases/$(database)/documents/pub/info).data.get('booking', false) == true
+        && id == request.resource.data.staff + '_' + request.resource.data.date + '_' + request.resource.data.time
+        && ((request.resource.data.status == 'booked' && get(/databases/$(database)/documents/pub/info).data.get('approve', false) != true) || (request.resource.data.status == 'requested' && get(/databases/$(database)/documents/pub/info).data.get('approve', false) == true) || adminOf('main') || receptionOf('main')) && request.resource.data.startTs > request.time;
+      // v45: a patient checks themself in with the reception QR code on the day of the visit
+      allow update: if signedIn() && resource.data.uid == request.auth.uid && resource.data.status == 'booked'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'token', 'checkedAt', 'selfIn', 'code'])
+        && request.resource.data.status == 'checked'
+        && clockOk(/databases/$(database)/documents/kiosk/desk, request.resource.data.code)
+        && resource.data.startTs > request.time - duration.value(12, 'h') && resource.data.startTs < request.time + duration.value(12, 'h')
+        && getAfter(/databases/$(database)/documents/queue/$(resource.data.date)).data.n == request.resource.data.token;
+      allow update: if (signedIn() && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['payId', 'payAt'])) || adminOf('main') || receptionOf('main') || (empOf('main') && me().get('staff', '') == resource.data.staff)
+        || (headOf('main') && (headPerm(mainCfg(), 'booking') || headPerm(mainCfg(), 'leave')));
+      allow delete: if adminOf('main') || receptionOf('main') || (empOf('main') && me().get('staff', '') == resource.data.staff)
+        || (signedIn() && resource.data.uid == request.auth.uid
+            && resource.data.startTs > request.time + duration.value(int(get(/databases/$(database)/documents/pub/info).data.get('cancelH', 24)), 'h'));
+      match /p/{x} {
+        allow read: if adminOf('main') || receptionOf('main') || (signedIn() && get(/databases/$(database)/documents/appt/$(id)).data.uid == request.auth.uid)
+          || (empOf('main') && me().get('staff', '') == get(/databases/$(database)/documents/appt/$(id)).data.staff) || (headOf('main') && headPerm(mainCfg(), 'booking'));
+        allow create: if adminOf('main') || receptionOf('main') || signedIn() && getAfter(/databases/$(database)/documents/appt/$(id)).data.uid == request.auth.uid && request.resource.data.uid == request.auth.uid;
+        allow update: if signedIn() && get(/databases/$(database)/documents/appt/$(id)).data.uid == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pre']);
+        allow delete: if adminOf('main') || receptionOf('main') || (signedIn() && get(/databases/$(database)/documents/appt/$(id)).data.uid == request.auth.uid)
+          || (empOf('main') && me().get('staff', '') == get(/databases/$(database)/documents/appt/$(id)).data.staff);
+      }
+    }
+
+    // ===== Other hospitals =====
+    match /hospitals/{h} {
+      allow read: if isSuper() || (active() && myHosp() == h);
+      allow write: if isSuper();
+      match /app/{docId} {
+        allow read: if canRead(h, hospCfg(h));
+        allow create: if docId == 'config' && isSuper();
+        allow update, delete: if adminOf(h);
+      }
+
+      // Mobile numbers: admins only
+      match /private/{docId} {
+        allow read, write: if docId == 'pay' && finOf(h);
+        allow read, write: if adminOf(h);
+      }
+
+      // One document per doctor with all their shifts
+      match /sched/{staffId} {
+        allow read: if canRead(h, hospCfg(h));
+        allow write: if adminOf(h);
+        // Doctors no longer write their row directly: they send a proposal to /props for the manager to approve.
+      }
+
+      // Patients seen: one document per doctor per day ("<uid>_<YYYY-MM-DD>")
+      match /pt/{docId} {
+        allow get: if adminOf(h) || (memberOf(h) && docId.matches('^' + request.auth.uid + '_.*$'));
+        allow list: if adminOf(h) || (memberOf(h) && resource.data.uid == request.auth.uid);
+        allow write: if adminOf(h);
+        allow create, update: if empOf(h)
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.staff == me().staff
+          && docId == request.auth.uid + '_' + request.resource.data.date;
+        allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+      }
+
+      // Change requests: a doctor asks for a day off, a swap or cover; only admins decide
+      match /req/{id} {
+        allow read: if adminOf(h) || (signedIn() && resource.data.uid == request.auth.uid)
+                    || (empOf(h) && resource.data.get('other', '') == me().staff);
+        allow create: if empOf(h)
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.staff == me().staff
+          && request.resource.data.status == 'pending';
+        allow update: if adminOf(h);
+        allow delete: if adminOf(h) || (signedIn() && resource.data.uid == request.auth.uid && resource.data.status == 'pending');
+      }
+
+      // Activity log: everyone writes their own entries, only admins read, nobody edits or deletes
+      match /log/{id} {
+        allow read: if adminOf(h);
+        allow create: if (active() || isSuper()) && request.resource.data.uid == request.auth.uid
+          && request.resource.data.at is number;
+        allow update: if false;
+        // v40: retention — admins may delete entries older than one year, never newer
+        allow delete: if adminOf(h) && resource.data.at < request.time.toMillis() - 31536000000;
+      }
+      // ----- v14: availability, leave, jobs, applications, patient booking
+      match /avail/{staffId} {
+        allow read: if signedIn();
+        allow write: if adminOf(h) || (headOf(h) && headPerm(hospCfg(h), 'leave'));
+        allow create, update: if (empOf(h) || headOf(h)) && me().get('staff', '') == staffId
+          && request.resource.data.status == 'pending'
+          && request.resource.data.get('pub', null) == (resource == null ? null : resource.data.get('pub', null));
+      }
+      match /leave/{id} {
+        allow read: if adminOf(h) || headOf(h) || (signedIn() && resource.data.uid == request.auth.uid);
+        allow create: if (empOf(h) || headOf(h)) && request.resource.data.uid == request.auth.uid
+          && request.resource.data.staff == me().get('staff', '') && request.resource.data.status == 'pending';
+        allow update: if adminOf(h)
+          || (headOf(h) && headPerm(hospCfg(h), 'leave') && (me().get('dept', '') == '' || resource.data.dept == me().dept))
+          || (signedIn() && resource.data.uid == request.auth.uid && resource.data.status in ['pending', 'changes']
+              && request.resource.data.status == 'pending' && request.resource.data.uid == request.auth.uid);
+        allow delete: if adminOf(h) || (signedIn() && resource.data.uid == request.auth.uid && resource.data.status in ['pending', 'changes']);
+      }
+      match /props/{staffId} {
+        allow read: if adminOf(h) || headOf(h) || (signedIn() && resource.data.uid == request.auth.uid);
+        allow create, update: if adminOf(h) || (empOf(h) && me().get('staff', '') == staffId
+          && request.resource.data.staff == staffId && request.resource.data.uid == request.auth.uid
+          && request.resource.data.status == 'pending');
+        allow delete: if adminOf(h);
+      }
+      match /queue/{day} {
+        allow read: if true;
+        allow write: if adminOf(h) || receptionOf(h);
+        allow create: if signedIn() && request.resource.data.n == 1 && request.resource.data.keys().hasOnly(['n', 'date']);
+        allow update: if signedIn() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['n']) && request.resource.data.n == resource.data.get('n', 0) + 1;
+      }
+      match /stats/{ym} {
+        allow read: if adminOf(h);
+        allow create, update: if signedIn();
+      }
+      // ----- v20 ERP: staff records, inventory, purchasing
+      match /hrrec/{sid} {
+        allow read: if adminOf(h) || hrOf(h) || ((empOf(h) || headOf(h)) && me().get('staff', '') == sid)
+          || (headOf(h) && resource.data.get('dept', '') != '' && resource.data.get('dept', '') == me().get('dept', '-'));
+        allow write: if adminOf(h) || hrOf(h);
+        match /{sub}/{fid} {
+          allow read: if adminOf(h) || hrOf(h) || ((empOf(h) || headOf(h)) && me().get('staff', '') == sid);
+          allow write: if adminOf(h) || hrOf(h);
+        }
+      }
+      match /items/{id} {
+        allow read: if buyerOf(h) || nurseOf(h);
+        allow write: if adminOf(h) || storeOf(h);
+      }
+      match /moves/{id} {
+        allow read: if adminOf(h) || storeOf(h);
+        allow create: if (adminOf(h) || storeOf(h)) && request.resource.data.by == request.auth.uid;
+        allow update, delete: if false;
+      }
+      match /sreq/{id} {
+        allow read: if adminOf(h) || storeOf(h) || headOf(h) || (signedIn() && resource.data.uid == request.auth.uid);
+        allow create: if (buyerOf(h) || nurseOf(h)) && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'pending';
+        allow update: if adminOf(h) || storeOf(h);
+        allow delete: if adminOf(h) || (signedIn() && resource.data.uid == request.auth.uid && resource.data.status == 'pending');
+      }
+      match /pr/{id} {
+        allow read: if buyerOf(h);
+        allow create: if buyerOf(h) && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'pending';
+        allow update: if adminOf(h) || (storeOf(h) && resource.data.status in ['approved', 'ordered']
+          && request.resource.data.status in ['ordered', 'received']);
+        allow delete: if adminOf(h) || (signedIn() && resource.data.uid == request.auth.uid && resource.data.status == 'pending');
+      }
+      match /suppliers/{id} {
+        allow read: if buyerOf(h);
+        allow write: if adminOf(h) || storeOf(h);
+      }
+      // ----- v37: controlled drugs need a second person; sterile instrument trays
+      match /ctrl/{id} {
+        allow read: if adminOf(h) || storeOf(h);
+        allow create: if (adminOf(h) || storeOf(h)) && request.resource.data.by == request.auth.uid && request.resource.data.status == 'pending';
+        allow update: if (adminOf(h) || storeOf(h)) && resource.data.by != request.auth.uid && resource.data.status == 'pending'
+          && request.resource.data.witness == request.auth.uid;
+        allow delete: if false;
+      }
+      // ----- v39: shift swap board (doctors offer, colleagues take, admin approves)
+      match /swapb/{id} {
+        allow read: if memberOf(h);
+        allow create: if empOf(h) && request.resource.data.uid == request.auth.uid
+          && request.resource.data.staff == me().staff && request.resource.data.status == 'open';
+        allow update: if adminOf(h)
+          || (empOf(h) && resource.data.status == 'open' && resource.data.uid != request.auth.uid
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','claimBy','claimStaff','claimName','claimDate','claimAt'])
+              && request.resource.data.status == 'claimed' && request.resource.data.claimBy == request.auth.uid
+              && request.resource.data.claimStaff == me().staff)
+          || (signedIn() && resource.data.uid == request.auth.uid && resource.data.status in ['open', 'claimed']
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+              && request.resource.data.status == 'withdrawn');
+        allow delete: if adminOf(h);
+      }
+      // ----- v39: attendance. Time comes from the server; the QR code must be the current one.
+      match /att/{id} {
+        allow read: if adminOf(h) || headOf(h) || hrOf(h) || finOf(h) || (signedIn() && resource.data.uid == request.auth.uid);
+        allow create: if memberOf(h) && id == request.auth.uid + '_' + request.resource.data.date
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.staff == me().get('staff', '')
+          && request.resource.data.in == request.time
+          && !request.resource.data.keys().hasAny(['out'])
+          && clockOk(/databases/$(database)/documents/hospitals/$(h)/private/clock, request.resource.data.code);
+        allow update: if adminOf(h)
+          || (signedIn() && resource.data.uid == request.auth.uid && !resource.data.keys().hasAny(['out'])
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['out', 'code'])
+              && request.resource.data.out == request.time
+              && clockOk(/databases/$(database)/documents/hospitals/$(h)/private/clock, request.resource.data.code));
+        allow delete: if adminOf(h);
+      }
+      // ----- v40: incidents and complaints (initials only, no patient names)
+      match /inc/{id} {
+        allow read: if adminOf(h) || headOf(h) || qualityOf(h) || (signedIn() && resource.data.by == request.auth.uid);
+        allow create: if memberOf(h) && request.resource.data.by == request.auth.uid
+          && request.resource.data.status == 'new' && iniOk(request.resource.data);
+        allow update: if adminOf(h) || headOf(h) || qualityOf(h);
+        allow delete: if adminOf(h);
+      }
+      // ----- v40: policies and SOPs; staff may only add their own signature for the current version
+      match /pol/{id} {
+        allow read: if memberOf(h);
+        allow create, delete: if adminOf(h) || qualityOf(h);
+        allow update: if adminOf(h) || qualityOf(h)
+          || (memberOf(h) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['signs'])
+              && request.resource.data.signs.diff(resource.data.get('signs', {})).affectedKeys().hasOnly([request.auth.uid])
+              && request.resource.data.signs[request.auth.uid].v == resource.data.ver);
+      }
+      // ----- v40: equipment register and breakdown tickets
+      match /equip/{id} {
+        allow read: if memberOf(h);
+        allow write: if adminOf(h) || maintOf(h);
+      }
+      match /tix/{id} {
+        allow read: if memberOf(h);
+        allow create: if memberOf(h) && request.resource.data.by == request.auth.uid && request.resource.data.status == 'open';
+        allow update: if adminOf(h) || maintOf(h);
+        allow delete: if adminOf(h);
+      }
+      // ----- v40: patient feedback, only for the patient's own finished visit
+      match /pfb/{id} {
+        allow read: if adminOf(h) || headOf(h) || qualityOf(h) || (signedIn() && resource.data.uid == request.auth.uid);
+        allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+          && exists(/databases/$(database)/documents/hospitals/$(h)/appt/$(id)) && get(/databases/$(database)/documents/hospitals/$(h)/appt/$(id)).data.uid == request.auth.uid && get(/databases/$(database)/documents/hospitals/$(h)/appt/$(id)).data.status == 'done'
+          && request.resource.data.stars is int && request.resource.data.stars >= 1 && request.resource.data.stars <= 5
+          && request.resource.data.text is string && request.resource.data.text.size() <= 500;
+        allow update, delete: if adminOf(h);
+      }
+      // ----- v42: error reports. Signed-in users add short error texts (no patient data); only admins read or clear them.
+      match /errs/{id} {
+        allow read, delete: if adminOf(h);
+        allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+          && request.resource.data.msg is string && request.resource.data.msg.size() <= 300
+          && request.resource.data.keys().hasOnly(['msg', 'src', 'view', 'role', 'v', 'ua', 'uid', 'at']);
+        allow update: if false;
+      }
+      // ----- v45: shift handover (initials only), announcements, reception check-in code
+      match /ho/{id} {
+        allow read: if adminOf(h) || headOf(h) || empOf(h) || nurseOf(h);
+        allow create: if (adminOf(h) || headOf(h) || empOf(h) || nurseOf(h)) && request.resource.data.from == request.auth.uid
+          && !request.resource.data.keys().hasAny(['name', 'patient', 'nid', 'phone']) && request.resource.data.items.size() <= 40;
+        allow update: if adminOf(h) || ((headOf(h) || empOf(h) || nurseOf(h))
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ack'])
+          && request.resource.data.ack.diff(resource.data.get('ack', {})).affectedKeys().hasOnly([request.auth.uid]));
+        allow delete: if adminOf(h);
+      }
+      match /ann/{id} {
+        allow read: if memberOf(h);
+        allow create, delete: if adminOf(h) || headOf(h) || qualityOf(h);
+        allow update: if adminOf(h) || headOf(h) || qualityOf(h)
+          || (memberOf(h) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reads'])
+              && request.resource.data.reads.diff(resource.data.get('reads', {})).affectedKeys().hasOnly([request.auth.uid]));
+      }
+      match /kiosk/{id} {
+        allow read, write: if adminOf(h) || receptionOf(h);
+      }
+      // ----- v47: operations (housekeeping, transport, meals, waste, linen, file tracking, visitors, emergency codes, ID cards) and money
+      match /hka/{id} {
+        allow read: if hkOf(h);
+        allow write: if adminOf(h) || headOf(h);
+      }
+      match /hkl/{id} {
+        allow read: if hkOf(h);
+        allow create: if hkOf(h) && request.resource.data.by == request.auth.uid;
+        allow update: if false;
+        allow delete: if adminOf(h);
+      }
+      match /tr/{id} {
+        allow read: if trOf(h);
+        allow create: if trOf(h) && request.resource.data.by == request.auth.uid && request.resource.data.status == 'new' && iniOk(request.resource.data);
+        allow update: if ((adminOf(h) || supportOf(h)) && iniOk(request.resource.data))
+          || (signedIn() && resource.data.by == request.auth.uid && resource.data.status == 'new'
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) && request.resource.data.status == 'cancel');
+        allow delete: if adminOf(h);
+      }
+      match /diet/{bed} {
+        allow read: if dietOf(h);
+        allow create, update: if (adminOf(h) || headOf(h) || nurseOf(h)) && iniOk(request.resource.data) && request.resource.data.note.size() <= 80;
+        allow delete: if adminOf(h) || headOf(h) || nurseOf(h);
+      }
+      match /dietd/{day} {
+        allow read: if dietOf(h);
+        allow create, update: if dietOf(h) && request.resource.data.keys().hasOnly(['served']);
+      }
+      match /waste/{id} {
+        allow read: if wasteOf(h);
+        allow create: if wasteOf(h) && request.resource.data.by == request.auth.uid && request.resource.data.kg is number;
+        allow update, delete: if adminOf(h);
+      }
+      match /linen/{w} {
+        allow read, update: if linenOf(h);
+        allow create, delete: if adminOf(h) || headOf(h);
+      }
+      match /linenl/{id} {
+        allow read: if linenOf(h);
+        allow create: if linenOf(h) && request.resource.data.by == request.auth.uid;
+        allow update, delete: if false;
+      }
+      match /mrf/{f} {
+        allow read: if mrfOf(h);
+        allow create, update: if mrfOf(h) && noNames(request.resource.data);
+        allow delete: if adminOf(h);
+      }
+      match /vis/{id} {
+        allow read: if visOf(h);
+        allow create: if (adminOf(h) || receptionOf(h)) && request.resource.data.by == request.auth.uid && request.resource.data.id4.size() <= 4;
+        allow update: if adminOf(h) || receptionOf(h);
+        allow delete: if adminOf(h);
+      }
+      match /codes/{id} {
+        allow read: if memberOf(h);
+        allow create: if staffOf(h) && request.resource.data.by == request.auth.uid && request.resource.data.status == 'active';
+        allow update: if adminOf(h) || headOf(h) || nurseOf(h) || (signedIn() && resource.data.by == request.auth.uid)
+          || (staffOf(h) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['resp'])
+              && request.resource.data.resp.diff(resource.data.get('resp', {})).affectedKeys().hasOnly([request.auth.uid]));
+        allow delete: if adminOf(h);
+      }
+      match /badge/{t} {
+        allow read: if true;
+        allow write: if adminOf(h) || hrOf(h);
+      }
+      match /svc/{id} {
+        allow read: if memberOf(h);
+        allow write: if adminOf(h) || finOf(h);
+      }
+      match /dfee/{id} {
+        allow read, write: if adminOf(h) || finOf(h);
+      }
+      match /sal/{id} {
+        allow read: if adminOf(h) || finOf(h) || hrOf(h);
+        allow write: if adminOf(h) || finOf(h);
+      }
+      match /payrun/{ym} {
+        allow read: if adminOf(h) || finOf(h) || hrOf(h);
+        allow write: if adminOf(h) || finOf(h);
+      }
+      match /payslip/{id} {
+        allow read: if adminOf(h) || finOf(h) || hrOf(h) || (memberOf(h) && resource.data.sid == me().get('staff', '-'));
+        allow write: if adminOf(h) || finOf(h);
+      }
+      // ----- v48: compliance checklist (admins and quality officers)
+      match /comp/{fw} {
+        allow read, write: if adminOf(h) || qualityOf(h);
+      }
+      // ----- v49: risk register and internal audits (admins and quality officers)
+      match /risk/{id} {
+        allow read, write: if adminOf(h) || qualityOf(h);
+      }
+      match /aud/{id} {
+        allow read, write: if adminOf(h) || qualityOf(h);
+      }
+      // ----- v49: insurance claims, tracking only (finance and admins). No diagnosis, member or patient-name fields.
+      match /claim/{id} {
+        allow read, delete: if adminOf(h) || finOf(h);
+        allow create, update: if (adminOf(h) || finOf(h)) && noNames(request.resource.data)
+          && !request.resource.data.keys().hasAny(['icd', 'dx', 'member', 'memberId', 'mrn', 'nationalId', 'iqama'])
+          && request.resource.data.file is string && request.resource.data.file.matches('^([A-Z]{1,4}|[A-Z]{0,4}[ -]?[0-9][0-9A-Z/-]{0,15})$') && request.resource.data.amt is number;
+      }
+      // ----- v52: the super admin may fill and empty DEMO hospitals with sample data (never real hospitals)
+      match /{coll}/{doc=**} {
+        allow read, write: if isSuper() && get(/databases/$(database)/documents/hospitals/$(h)).data.get('plan', {}).get('status', '') == 'demo';
+      }
+      match /claimcfg/{id} {
+        allow read: if adminOf(h) || finOf(h);
+        allow write: if adminOf(h);
+      }
+      // ----- v49: FHIR API key (hash only; the server reads it with its own account)
+      match /fhirkey/{id} {
+        allow read, write: if adminOf(h);
+      }
+
+      match /trays/{id} {
+        allow read, create, update: if adminOf(h) || storeOf(h) || otOf(h);
+        allow delete: if adminOf(h);
+      }
+      // ----- v35: doctor photos (small, max ~120 KB), shown on the public page and in booking.
+      match /photos/{sid} {
+        allow read: if true;
+        allow write: if adminOf(h) && request.resource.data.img is string && request.resource.data.img.size() < 150000;
+        allow delete: if adminOf(h);
+      }
+      // ----- v34: patient messages. Patients see only their own; admin and reception answer.
+      match /msg/{id} {
+        allow read: if adminOf(h) || receptionOf(h) || (signedIn() && resource.data.uid == request.auth.uid);
+        allow create: if signedIn() && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'open'
+          && request.resource.data.replies.size() == 0 && request.resource.data.text is string && request.resource.data.text.size() <= 1000;
+        allow update: if adminOf(h) || receptionOf(h)
+          || (signedIn() && resource.data.uid == request.auth.uid && request.resource.data.uid == resource.data.uid
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['replies', 'status', 'last'])
+              && request.resource.data.status == 'open' && request.resource.data.replies.size() == resource.data.replies.size() + 1);
+        allow delete: if adminOf(h);
+      }
+      // ----- v33: admissions and discharge bills. Doctors read only their own patients.
+      match /adm/{id} {
+        allow read: if adminOf(h) || receptionOf(h) || nurseOf(h) || headOf(h) || finOf(h)
+          || (empOf(h) && resource.data.get('doc', '') == me().get('staff', '-'));
+        allow create, update: if adminOf(h) || receptionOf(h) || nurseOf(h) || headOf(h);
+        allow delete: if adminOf(h);
+      }
+      // ----- v32: front-desk payments (receipts). Nobody edits a receipt; only the admin can delete one.
+      match /pay/{id} {
+        allow read: if adminOf(h) || receptionOf(h) || finOf(h);
+        allow create: if (adminOf(h) || receptionOf(h)) && request.resource.data.by == request.auth.uid
+          && request.resource.data.net is number && request.resource.data.net >= 0;
+        allow update: if false;
+        allow delete: if adminOf(h);
+      }
+      // ----- v21: ER board, beds, operating theatre (initials or file number only)
+      match /er/{id} {
+        allow read: if erOf(h);
+        allow create, update: if erOf(h) && iniOk(request.resource.data) && request.resource.data.ini.size() > 0;
+        allow delete: if adminOf(h);
+      }
+      match /beds/{id} {
+        allow read: if bedOf(h);
+        allow create, delete: if adminOf(h);
+        allow update: if adminOf(h) || (bedOf(h) && bedOk(request.resource.data, resource.data));
+      }
+      match /ot/{id} {
+        allow read: if otOf(h);
+        allow create, update: if otOf(h) && iniOk(request.resource.data);
+        allow delete: if adminOf(h);
+      }
+      match /jobs/{id} {
+        allow read: if true;
+        allow write: if adminOf(h) || hrOf(h) || (headOf(h) && headPerm(hospCfg(h), 'jobs'));
+      }
+      match /apps/{id} {
+        allow read: if adminOf(h) || hrOf(h) || (headOf(h) && headPerm(hospCfg(h), 'jobs')) || (signedIn() && resource.data.uid == request.auth.uid);
+        allow create: if signedIn() && request.resource.data.uid == request.auth.uid && request.resource.data.stage == 'submitted';
+        allow update: if adminOf(h) || hrOf(h) || (headOf(h) && headPerm(hospCfg(h), 'jobs'));
+        allow delete: if adminOf(h) || (signedIn() && resource.data.uid == request.auth.uid && resource.data.stage == 'submitted');
+      }
+      // Public information for patients and applicants (hospital name, departments, doctor names, booking rules)
+      match /pub/{docId} {
+        allow read: if true;
+        allow write: if adminOf(h);
+      }
+      // Appointments: the main document holds only the doctor, time and patient account id.
+      // The patient's name and phone are in /p/info, visible only to the patient, the doctor and admins.
+      match /appt/{id} {
+        allow read: if signedIn();
+        allow create: if adminOf(h) || receptionOf(h) || signedIn() && request.resource.data.uid == request.auth.uid
+          && get(/databases/$(database)/documents/hospitals/$(h)/pub/info).data.get('booking', false) == true
+          && id == request.resource.data.staff + '_' + request.resource.data.date + '_' + request.resource.data.time
+          && ((request.resource.data.status == 'booked' && get(/databases/$(database)/documents/hospitals/$(h)/pub/info).data.get('approve', false) != true) || (request.resource.data.status == 'requested' && get(/databases/$(database)/documents/hospitals/$(h)/pub/info).data.get('approve', false) == true) || adminOf(h) || receptionOf(h)) && request.resource.data.startTs > request.time;
+        // v45: a patient checks themself in with the reception QR code on the day of the visit
+        allow update: if signedIn() && resource.data.uid == request.auth.uid && resource.data.status == 'booked'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'token', 'checkedAt', 'selfIn', 'code'])
+          && request.resource.data.status == 'checked'
+          && clockOk(/databases/$(database)/documents/hospitals/$(h)/kiosk/desk, request.resource.data.code)
+          && resource.data.startTs > request.time - duration.value(12, 'h') && resource.data.startTs < request.time + duration.value(12, 'h')
+          && getAfter(/databases/$(database)/documents/hospitals/$(h)/queue/$(resource.data.date)).data.n == request.resource.data.token;
+        allow update: if (signedIn() && resource.data.uid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['payId', 'payAt'])) || adminOf(h) || receptionOf(h) || (empOf(h) && me().get('staff', '') == resource.data.staff)
+          || (headOf(h) && (headPerm(hospCfg(h), 'booking') || headPerm(hospCfg(h), 'leave')));
+        allow delete: if adminOf(h) || receptionOf(h) || (empOf(h) && me().get('staff', '') == resource.data.staff)
+          || (signedIn() && resource.data.uid == request.auth.uid
+              && resource.data.startTs > request.time + duration.value(int(get(/databases/$(database)/documents/hospitals/$(h)/pub/info).data.get('cancelH', 24)), 'h'));
+        match /p/{x} {
+          allow read: if adminOf(h) || receptionOf(h) || (signedIn() && get(/databases/$(database)/documents/hospitals/$(h)/appt/$(id)).data.uid == request.auth.uid)
+            || (empOf(h) && me().get('staff', '') == get(/databases/$(database)/documents/hospitals/$(h)/appt/$(id)).data.staff) || (headOf(h) && headPerm(hospCfg(h), 'booking'));
+          allow create: if adminOf(h) || receptionOf(h) || signedIn() && getAfter(/databases/$(database)/documents/hospitals/$(h)/appt/$(id)).data.uid == request.auth.uid && request.resource.data.uid == request.auth.uid;
+          allow update: if signedIn() && get(/databases/$(database)/documents/hospitals/$(h)/appt/$(id)).data.uid == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pre']);
+          allow delete: if adminOf(h) || receptionOf(h) || (signedIn() && get(/databases/$(database)/documents/hospitals/$(h)/appt/$(id)).data.uid == request.auth.uid)
+            || (empOf(h) && me().get('staff', '') == get(/databases/$(database)/documents/hospitals/$(h)/appt/$(id)).data.staff);
+        }
+      }
+    }
+
+    // The super admin. The first main-hospital admin to open v13 becomes the owner.
+    // ----- v44: free-trial requests. A new user files their own request; only the super admin reads all and decides.
+    match /trials/{uid} {
+      allow read: if isSuper() || (signedIn() && request.auth.uid == uid);
+      allow create: if signedIn() && request.auth.uid == uid && request.resource.data.uid == uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.keys().hasOnly(['hosp', 'city', 'beds', 'name', 'job', 'phone', 'email', 'status', 'at', 'uid'])
+        && request.resource.data.hosp is string && request.resource.data.hosp.size() <= 80;
+      allow update, delete: if isSuper();
+    }
+    match /meta/owner {
+      allow read: if signedIn();
+      allow create: if active() && me().role == 'admin' && myHosp() == 'main'
+        && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    // Accounts: role, hospital and linked doctor.
+    match /users/{uid} {
+      allow read: if (signedIn() && request.auth.uid == uid) || isSuper()
+                  || (anyAdmin() && resource.data.hosp == myHosp());
+      allow create: if signedIn() && request.auth.uid == uid && !isSetUp(mainCfg())
+                    && request.resource.data.role == 'admin';
+      // Only the super admin can give someone extra branches (hosps).
+      allow create: if isSuper() || (anyAdmin() && request.resource.data.get('hosp', 'main') == myHosp()
+                    && request.resource.data.get('hosps', []).size() == 0);
+      allow update: if isSuper() || (anyAdmin() && request.resource.data.get('hosp', 'main') == myHosp()
+                    && resource.data.get('hosp', 'main') == myHosp()
+                    && request.resource.data.get('hosps', []) == resource.data.get('hosps', []));
+      allow delete: if isSuper() || (anyAdmin() && resource.data.get('hosp', 'main') == myHosp());
+      // A person may only clear their own "must change password" flag.
+      allow update: if signedIn() && request.auth.uid == uid
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mustChange'])
+                    && request.resource.data.mustChange == false;
+    }
+
+    // Employee ID or mobile -> sign-in address. Looked up one at a time, never listed.
+    match /logins/{key} {
+      allow get: if true;
+      allow list: if isSuper();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+                    && (!isSetUp(mainCfg()) || key.matches('^05[0-9]{8}$'));
+      allow create, update, delete: if anyAdmin();
+    }
+
+    // Part-time applicants: each person sees and edits their own application until it is decided.
+    function applPath(uid) { return /databases/$(database)/documents/applicants/$(uid); }
+    function isMe(uid) { return signedIn() && request.auth.uid == uid; }
+    function applOpen(uid) { return get(applPath(uid)).data.status in ['draft', 'pending']; }
+    match /applicants/{uid} {
+      allow read: if isMe(uid) || anyAdmin() || anyHead() || anyHr();
+      allow create: if isMe(uid) && request.resource.data.status == 'draft';
+      allow update: if anyAdmin() || anyHr() || (isMe(uid)
+        && resource.data.status in ['draft', 'pending'] && request.resource.data.status in ['draft', 'pending']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['f', 'status', 'updated', 'name', 'submitted']));
+      allow delete: if anyAdmin();
+      match /files/{fid} {
+        allow read: if isMe(uid) || anyAdmin() || anyHead() || anyHr();
+        allow create, delete: if (isMe(uid) && applOpen(uid)) || anyAdmin();
+      }
+      match /myapps/{x} {
+        allow read, write: if isMe(uid);
+      }
+      match /chunks/{cid} {
+        allow read: if isMe(uid) || anyAdmin() || anyHead() || anyHr();
+        allow create, delete: if (isMe(uid) && applOpen(uid)) || anyAdmin();
+      }
+    }
+
+    // Public list of hospitals (name, booking on/off, open jobs) for patients and applicants.
+    match /pubHosp/{hid} {
+      allow read: if true;
+      allow write: if adminOf(hid);
+    }
+    // In-app notifications: anyone signed in can send one; only the receiver reads or clears it.
+    match /notif/{id} {
+      allow read, update, delete: if signedIn() && resource.data.to == request.auth.uid;
+      allow create: if signedIn() && request.resource.data.from == request.auth.uid && request.resource.data.read == false;
+    }
+    // Patients: their own profile and their list of appointments.
+    match /patients/{uid} {
+      allow read, create, update: if isMe(uid);
+      match /my/{x} {
+        allow read, write: if isMe(uid);
+        allow create, delete: if isSuper() || (active() && me().role in ['admin', 'head', 'employee', 'reception']);
+      }
+    }
+  }
+}

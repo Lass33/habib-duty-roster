@@ -347,6 +347,35 @@ img{content-visibility:auto}`;document.head.appendChild(st)}
 // 5) passive touch listeners so scrolling never waits for the app
 document.addEventListener('touchstart',()=>{},{passive:true});
 
+// ---------- v55: owner can delete any hospital except the main one (type its name to confirm)
+async function hospWipe(h,keepDoc){const L2=((hosps[h]||{}).demoLogins)||[];if(HID===h)switchHosp('main');
+ const cols=[...new Set([...BK_COLS,'swapb','att','inc','pol','equip','tix','pfb','errs','msg','sched','app','private','pub','leave','avail','req','hrrec','ann','ho','items','moves','sreq','pr','suppliers','trays','beds','adm','diet','dietd','hka','hkl','tr','waste','linen','linenl','mrf','vis','codes','badge','svc','dfee','sal','payrun','payslip','claim','claimcfg','risk','aud','comp','jobs','apps','appt','er','ot','queue','pay','kpi','fhirkey'])];let skipped=0;
+ for(const c of cols){try{const q=await fb.getDocs(fb.collection(fs,HPx(h,c)));const refs=[];for(const d of q.docs){refs.push(d.ref);if(c==='appt')refs.push(fb.doc(fs,HPx(h,'appt'),d.id,'p','info'))}
+  for(let i=0;i<refs.length;i+=300){const b=fb.writeBatch(fs);refs.slice(i,i+300).forEach(r=>b.delete(r));try{await b.commit()}catch(e){skipped++}}}catch(e){skipped++}}
+ for(const x of L2){try{const b=fb.writeBatch(fs);if(x.uid)b.delete(fb.doc(fs,'users',x.uid));b.delete(fb.doc(fs,'logins',x.id));await b.commit()}catch(e){}}
+ // people whose only hospital was this one lose access to it
+ try{const q=await fb.getDocs(fb.query(fb.collection(fs,'users'),fb.where('hosp','==',h)));for(const d of q.docs){try{await fb.updateDoc(d.ref,{disabled:true,hosp:'main',role:'viewer'})}catch(e){}}}catch(e){}
+ await fb.deleteDoc(fb.doc(fs,'hospitals',h));return skipped}
+function hospDelModal(h){if(!(isOwner||VA.owner)||h==='main')return;const name=hospName(h);
+ modal(`<h3>${esc(L('Delete hospital'))}</h3><p>${esc(L('This deletes'))} <b>${esc(name)}</b> ${esc(L('and all its data: roster, staff records, patients boards, stock, money and settings. Its staff lose access. This cannot be undone.'))}</p>
+ <p class="hint">${esc(L('Tip: download a backup first (Backup and restore, while the hospital is open).'))}</p>
+ <label>${esc(L('Type the hospital name to confirm'))}<input id="hdName" autocomplete="off" placeholder="${esc(name)}"></label>
+ <div class="bar"><button id="x">${esc(L('Cancel'))}</button><button class="danger" id="hdGo" data-h="${esc(h)}" disabled>${esc(L('Delete hospital'))}</button></div>`)}
+document.addEventListener('input',e=>{if(e.target.id==='hdName'){const b=$('#hdGo');if(b)b.disabled=e.target.value.trim().toLowerCase()!==hospName(b.dataset.h).trim().toLowerCase()}});
+document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.hdel)hospDelModal(t.dataset.hdel);
+ else if(t.id==='hdGo'&&!t.disabled){const h=t.dataset.h;t.disabled=true;t.textContent=L('Deleting…');try{const sk=await hospWipe(h);logAct('account','Deleted hospital '+hospName(h));close();toast(L('Hospital deleted.')+(sk?' '+L('Some old records could not be removed; they are hidden.'):''))}catch(err){t.disabled=false;t.textContent=L('Delete hospital');toast(fbErr(err))}}});
+// show the button on the Clients page for every hospital except the main one and demos (demos keep "Delete demo")
+{const _r=render;render=function(){const r=_r.apply(this,arguments);try{if(screen==='app'&&view==='clients'&&(isOwner||VA.owner))document.querySelectorAll('.tacts').forEach(td=>{const o=td.querySelector('[data-hopen2]');const h=o&&o.dataset.hopen2;if(!h||h==='main'||td.querySelector('[data-demodel],[data-hdel]'))return;o.insertAdjacentHTML('beforebegin',`<button class="danger" data-hdel="${esc(h)}">${esc(L('Delete'))}</button>`)});if(screen==='app'&&view==='clients'){const t=document.querySelector('[data-hopen2]');const tb=t&&t.closest('table');if(tb){tb.classList.add('v55stack');const hs=[...tb.querySelectorAll('thead th')].map(th=>th.textContent.trim());tb.querySelectorAll('tbody tr').forEach(tr=>[...tr.children].forEach((td,i)=>{if(hs[i]&&!td.dataset.lab)td.dataset.lab=hs[i]}))}}}catch(e){}return r}}
+Object.assign(AR,{'Delete hospital':'حذف المستشفى','This deletes':'سيتم حذف','and all its data: roster, staff records, patients boards, stock, money and settings. Its staff lose access. This cannot be undone.':'وكل بياناته: الجدول وسجلات الموظفين ولوحات المرضى والمخزون والمالية والإعدادات. ويفقد موظفوه الوصول. لا يمكن التراجع.','Tip: download a backup first (Backup and restore, while the hospital is open).':'نصيحة: نزّل نسخة احتياطية أولاً (النسخ الاحتياطي والاستعادة، والمستشفى مفتوح).','Type the hospital name to confirm':'اكتب اسم المستشفى للتأكيد','Deleting…':'جارٍ الحذف…','Hospital deleted.':'تم حذف المستشفى.','Some old records could not be removed; they are hidden.':'تعذر حذف بعض السجلات القديمة، وهي مخفية.','Delete':'حذف'});
+{const st=document.createElement('style');st.textContent=`:is(#root,#ov) button.danger{color:#B91C1C!important;border-color:#FCA5A5!important;background:#FEF2F2!important}
+:is(#root,#ov) button.danger:not(:disabled):active{background:#FEE2E2!important}
+#ov #hdGo:not(:disabled){background:#B91C1C!important;border-color:#B91C1C!important;color:#fff!important}
+html.dark :is(#root,#ov) button.danger{color:#FCA5A5!important;border-color:#7F1D1D!important;background:#2A1215!important}`;document.head.appendChild(st)}
+{const st=document.createElement('style');st.textContent=`@media(max-width:700px){table.v55stack{min-width:0!important;width:100%!important;table-layout:auto!important}table.v55stack,table.v55stack tbody,table.v55stack tr,table.v55stack td{display:block;width:100%}table.v55stack thead{display:none}
+table.v55stack tr{border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:10px;background:var(--card)}table.v55stack td{border:0!important;padding:4px 0!important}
+table.v55stack td[data-lab]:not(:first-child):not(:last-child)::before{content:attr(data-lab) ": ";color:var(--mut);font-size:12px}table.v55stack .tacts{display:flex!important;flex-wrap:wrap;gap:6px;margin-top:6px;justify-content:flex-start!important;width:auto!important}}`;document.head.appendChild(st)}
+
 // ---------- start
 {const d=new Date();S.cur=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
 applyDoc();

@@ -233,6 +233,120 @@ const _demoCreate52=demoCreate;demoCreate=async function(){const before=new Set(
  try{const r=await fb.getDoc(fb.doc(fs,'hospitals/'+hid+'/app/config'));if(!r.exists()){if(HID===hid)switchHosp('main');await fb.deleteDoc(fb.doc(fs,'hospitals',hid));toast(L('The demo hospital could not be created. Please try again.'))}}catch(e){}};
 Object.assign(AR,{'Adding sample data…':'جارٍ إضافة البيانات التجريبية…','Some sample data could not be added.':'تعذر إضافة بعض البيانات التجريبية.','The demo hospital could not be created. Please try again.':'تعذر إنشاء المستشفى التجريبي. حاول مرة أخرى.'});
 
+// v52.1: deleting a demo never stops half-way: skip what cannot be read, always remove the hospital itself
+demoDelete=async function(h){if(!(isOwner||VA.owner)||(((hosps[h]||{}).plan||{}).status!=='demo'))return;if(!confirm(`Delete ${hospName(h)} and all its sample data?`))return;
+ const L2=((hosps[h]||{}).demoLogins)||[];toast(L('Deleting the demo…'));if(HID===h)switchHosp('main');
+ const cols=[...new Set([...BK_COLS,'swapb','att','inc','pol','equip','tix','pfb','errs','msg','sched','app','private','pub','leave','avail','req','hrrec','ann','ho','items','moves','sreq','pr','suppliers','trays','beds','adm','diet','dietd','hka','hkl','tr','waste','linen','linenl','mrf','vis','codes','badge','svc','dfee','sal','payrun','payslip','claim','claimcfg','risk','aud','comp','jobs','apps','appt','er','ot','queue','pay','kpi','fhirkey'])];let skipped=0;
+ for(const c of cols){try{const q=await fb.getDocs(fb.collection(fs,HPx(h,c)));const refs=[];for(const d of q.docs){refs.push(d.ref);if(c==='appt')refs.push(fb.doc(fs,HPx(h,'appt'),d.id,'p','info'))}
+   for(let i=0;i<refs.length;i+=300){const b=fb.writeBatch(fs);refs.slice(i,i+300).forEach(r=>b.delete(r));await b.commit()}}catch(e){skipped++}}
+ for(const x of L2){try{const b=fb.writeBatch(fs);if(x.uid)b.delete(fb.doc(fs,'users',x.uid));b.delete(fb.doc(fs,'logins',x.id));await b.commit()}catch(e){}}
+ try{await fb.deleteDoc(fb.doc(fs,'hospitals',h));logAct('account','Deleted a demo hospital');toast(L('Deleted.'))}catch(e){toast(fbErr(e))}};
+Object.assign(AR,{'Deleting the demo…':'جارٍ حذف المستشفى التجريبي…','Deleted.':'تم الحذف.'});
+
+// ---------- v53: search everywhere — side menu search, settings search, and settings in every search
+const SRCH={idx:null,lang:'',q:'',focus:false};
+// Build a list of every setting by drawing the two settings windows off-screen once (per language)
+function setIndex(){if(!isAdmin())return [];if(SRCH.idx&&SRCH.lang===lang)return SRCH.idx;const out=[];
+ const grab=fn=>{let html='';const m=modal;modal=h=>{html=h};try{fn()}catch(e){}finally{modal=m}return html};
+ const keepPane=typeof setPane!=='undefined'?setPane:null;
+ const txt=el=>{let t='';for(const n of el.childNodes)if(n.nodeType===3)t+=n.textContent;else if(n.nodeName==='SPAN'||n.nodeName==='B')t+=n.textContent;return t.replace(/\s+/g,' ').trim()};
+ try{const d=new DOMParser().parseFromString(grab(()=>settingsModal()),'text/html');
+  d.querySelectorAll('[data-sp]').forEach(p=>{const pane=p.dataset.sp,sec=(p.querySelector('h4')||{}).textContent||'';out.push({w:'set',pane,t:sec,sec:L('Settings')});
+   p.querySelectorAll('label,h5,button,legend').forEach(el=>{const t=txt(el);if(t&&t.length>1&&t.length<80)out.push({w:'set',pane,t,sec})})})}catch(e){}
+ if(keepPane!==null)try{setPane=keepPane}catch(e){}
+ try{const d=new DOMParser().parseFromString(grab(()=>setupModal()),'text/html');
+  d.querySelectorAll('fieldset').forEach((f,fi)=>{const sec=((f.querySelector('legend')||{}).textContent||'').trim();if(sec)out.push({w:'setup',fi,t:sec,sec:L('Hospital setup')});
+   f.querySelectorAll('label,h5,button').forEach(el=>{const t=txt(el);if(t&&t.length>1&&t.length<80)out.push({w:'setup',fi,t,sec})})})}catch(e){}
+ const seen=new Set();SRCH.idx=out.filter(x=>{const k=x.w+'|'+(x.pane||x.fi)+'|'+x.t.toLowerCase();if(seen.has(k))return false;seen.add(k);return true});SRCH.lang=lang;return SRCH.idx}
+const _gResults53=gResults;gResults=function(q0){const out=_gResults53.apply(this,arguments).slice(0,14);const q=v47N(q0);if(!q)return out;
+ const S2=setIndex().filter(x=>v47N(x.t).includes(q)||v47N(x.sec).includes(q)).slice(0,8).map(x=>({g:'Settings',t:x.t,i:'gear',sub:x.sec,set:x}));return out.concat(S2)};
+const SR_GROUPS=['Pages','People','Settings','Stock items','Equipment','Policies'];
+function srPaint(inp,box){const q=inp.value.trim();if(!q){box.hidden=true;box.innerHTML='';return}const R=gResults(q);box.hidden=false;
+ box.innerHTML=R.length?SR_GROUPS.map(g=>{const r=R.filter(x=>x.g===g);return r.length?`<div class="tsg">${esc(L(g))}</div>`+r.map(x=>`<button type="button" class="tsx" data-gv="${esc(x.v||'')}" data-gb="${esc(x.btn||'')}" data-gs="${esc(x.sid||'')}" ${x.set?`data-gset="${esc(JSON.stringify({w:x.set.w,pane:x.set.pane||'',fi:x.set.fi??'',t:x.set.t}))}"`:''}>${ic(x.i)}<span>${esc(x.t)}${x.sub?` <small class="mut">${esc(x.sub)}</small>`:''}</span></button>`).join(''):''}).join(''):`<p class="hint" style="padding:10px">${esc(L('No results'))} “${esc(q)}”</p>`}
+gShow=function(){const inp=$('#gSearch'),box=$('#gRes');if(!inp||!box)return;v47SearchLoad().then(()=>{if(inp.value.trim()&&document.activeElement===inp)srPaint(inp,box)});srPaint(inp,box)};
+// open a setting and point at it
+function setGo(x){const flash=el=>{if(!el)return;el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.add('srflash');setTimeout(()=>el.classList.remove('srflash'),2600);const f=el.querySelector('input,select,textarea');if(f)try{f.focus({preventScroll:true})}catch(e){}};
+ const find=(root,t)=>[...root.querySelectorAll('label,h4,h5,button,legend')].find(el=>el.textContent.replace(/\s+/g,' ').trim().startsWith(t));
+ if(x.w==='set'){settingsModal(x.pane);setTimeout(()=>{const p=document.querySelector(`#ov [data-sp="${x.pane}"]`);if(p)flash(find(p,x.t)||p)},120)}
+ else{const b=document.getElementById('setupBtn');if(b)b.click();else setupModal();setTimeout(()=>{const f=document.querySelectorAll('#ov fieldset')[+x.fi];if(f){const el=find(f,x.t);flash(el&&el.tagName!=='LEGEND'?el:f)}},160)}}
+const _gGo53=gGo;gGo=function(b){const sb=$('#sbQ');if(sb){sb.value='';SRCH.q='';sbPaint()}const r=$('#gRes'),g=$('#gSearch');if(r)r.hidden=true;if(g)g.value='';
+ if(b.dataset.gset){try{setGo(JSON.parse(b.dataset.gset))}catch(e){}return}
+ if(!r||!g){const v=b.dataset.gv;if(v){const n=document.querySelector(`.side [data-view="${v}"]`);if(n)n.click();else{view=v;render()}return}const id=b.dataset.gb;if(id){const n=document.getElementById(id);if(n)n.click();return}}
+ try{_gGo53(b)}catch(e){}};
+// ---------- side menu search
+const _sideHTML53=sideHTML;sideHTML=function(){const h=_sideHTML53.apply(this,arguments);if(!h)return h;
+ const box=`<div class="sbs" role="search"><span class="tsi">${ic('search')}</span><input id="sbQ" type="search" autocomplete="off" value="${esc(SRCH.q)}" placeholder="${esc(L('Search anything'))}" aria-label="${esc(L('Search anything'))}"></div><div class="tsr sbres" id="sbRes" hidden></div>`;
+ const i=h.indexOf('</div></div>',h.indexOf('class="sbrand"'));return i<0?h:h.slice(0,i+12)+box+h.slice(i+12)};
+function sbPaint(){const inp=$('#sbQ'),box=$('#sbRes');if(!inp||!box)return;const q=v47N(inp.value);
+ document.querySelectorAll('.side .ni').forEach(b=>{b.hidden=!!q&&!v47N(b.textContent).includes(q)});
+ document.querySelectorAll('.side .ngrp,.side .nglab,.side h6').forEach(g=>{g.hidden=!!q});
+ srPaint(inp,box)}
+document.addEventListener('input',e=>{if(e.target.id==='sbQ'){SRCH.q=e.target.value;v47SearchLoad().then(sbPaint);sbPaint()}});
+document.addEventListener('keydown',e=>{if(e.target.id!=='sbQ')return;if(e.key==='Enter'){const b=document.querySelector('#sbRes .tsx');if(b){e.preventDefault();gGo(b)}}if(e.key==='Escape'){e.target.value='';SRCH.q='';sbPaint()}});
+document.addEventListener('focusin',e=>{if(e.target.id==='sbQ')SRCH.focus=true});document.addEventListener('focusout',e=>{if(e.target.id==='sbQ')setTimeout(()=>{SRCH.focus=document.activeElement&&document.activeElement.id==='sbQ'},0)});
+// keep what you typed (and the cursor) when live data redraws the screen
+const _render53=render;render=function(){const keep=SRCH.focus&&$('#sbQ');const pos=keep?keep.selectionStart:0;_render53.apply(this,arguments);const n=$('#sbQ');if(n&&SRCH.q){sbPaint();if(keep){n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}}};
+// ---------- search inside Settings and Hospital setup
+function inModalSearch(){const ov=$('#ov');if(!ov||ov.querySelector('#msQ'))return;const nav=ov.querySelector('.snavp'),isSetup=!nav&&/Hospital setup|إعداد المستشفى/.test((ov.querySelector('h3')||{}).textContent||'');if(!nav&&!isSetup)return;
+ const box=`<div class="sbs msq" role="search"><span class="tsi">${ic('search')}</span><input id="msQ" type="search" autocomplete="off" placeholder="${esc(L(nav?'Search settings':'Search setup'))}" aria-label="${esc(L(nav?'Search settings':'Search setup'))}"></div>${nav?'<div id="msRes" class="msres"></div>':''}`;
+ if(nav)nav.insertAdjacentHTML('afterbegin',box);else ov.querySelector('h3').insertAdjacentHTML('afterend',box)}
+function msFilter(q0){const ov=$('#ov');if(!ov)return;const q=v47N(q0);const nav=ov.querySelector('.snavp');
+ if(nav){const res=$('#msRes');nav.querySelectorAll('.snb').forEach(b=>b.hidden=false);if(!q){res.innerHTML='';return}
+  const hits=[];ov.querySelectorAll('[data-sp]').forEach(p=>{const pane=p.dataset.sp,sec=(p.querySelector('h4')||{}).textContent||'';p.querySelectorAll('label,h4,h5,button').forEach(el=>{const t=el.textContent.replace(/\s+/g,' ').trim();if(t&&t.length<90&&v47N(t).includes(q)&&!el.closest('.snavp'))hits.push({pane,t:t.slice(0,60),sec})})});
+  nav.querySelectorAll('.snb').forEach(b=>b.hidden=!hits.some(h=>h.pane===b.dataset.spane));
+  res.innerHTML=hits.length?hits.slice(0,12).map(h=>`<button type="button" class="msx" data-mspane="${esc(h.pane)}" data-mst="${esc(h.t)}"><span>${esc(h.t)}</span><small class="mut">${esc(h.sec)}</small></button>`).join(''):`<p class="hint">${esc(L('No results'))}</p>`}
+ else{let first=null;ov.querySelectorAll('fieldset').forEach(f=>{const ok=!q||v47N(f.textContent).includes(q);f.hidden=!ok;if(ok&&!first)first=f})}}
+document.addEventListener('input',e=>{if(e.target.id==='msQ')msFilter(e.target.value)});
+document.addEventListener('click',e=>{const b=e.target.closest('.msx');if(!b)return;const pane=b.dataset.mspane,t=b.dataset.mst;const sb=document.querySelector(`#ov [data-spane="${pane}"]`);if(sb)sb.click();
+ setTimeout(()=>{const p=document.querySelector(`#ov [data-sp="${pane}"]`);if(!p)return;const el=[...p.querySelectorAll('label,h4,h5,button')].find(x=>x.textContent.replace(/\s+/g,' ').trim().startsWith(t))||p;el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.add('srflash');setTimeout(()=>el.classList.remove('srflash'),2600)},80)});
+const _modal53=modal;modal=function(){const r=_modal53.apply(this,arguments);try{inModalSearch()}catch(e){}return r};
+// settings window redraws itself when you switch sections: keep the search box
+new MutationObserver(()=>{try{const ov=$('#ov');if(ov&&ov.classList.contains('on'))inModalSearch()}catch(e){}}).observe(document.body,{childList:true,subtree:true});
+{const st=document.createElement('style');st.textContent=`.sbs{position:relative;display:flex;align-items:center;gap:6px;margin:4px 0 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);padding:0 12px;box-shadow:var(--sh)}
+.sbs .tsi{color:var(--accd);display:flex}.sbs input{border:0!important;box-shadow:none!important;background:transparent!important;min-height:40px!important;padding:0!important;flex:1;width:100%}
+.sbres{position:static!important;margin:-4px 0 10px;max-height:55vh;overflow:auto;background:var(--card)}
+.msq{margin:0 0 8px}.msres{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}.msx{display:flex!important;flex-direction:column;align-items:flex-start!important;text-align:start;border-radius:12px!important;padding:8px 10px!important;min-height:auto!important}
+.msx small{font-size:11px}.srflash{outline:3px solid var(--acc)!important;outline-offset:3px;border-radius:10px;background:var(--accs)!important;transition:outline-color .3s}`;document.head.appendChild(st)}
+Object.assign(AR,{'Search settings':'ابحث في الإعدادات','Search setup':'ابحث في الإعداد','Settings':'الإعدادات'});
+
+// ---------- v54: speed and touch feel on phones
+// 1) one screen redraw per frame when lots of live data arrives at once
+{let q=false;const _mr=modRefresh;modRefresh=function(){if(q)return;q=true;requestAnimationFrame(()=>{q=false;_mr()})}}
+// 2) the PDF library loads quietly after the app is ready, not at start-up
+function loadPdfLib(){if(window.jspdf||loadPdfLib.p)return loadPdfLib.p||Promise.resolve();const add=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+ loadPdfLib.p=add('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js').then(()=>add('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js')).catch(()=>{loadPdfLib.p=null});return loadPdfLib.p}
+(window.requestIdleCallback||(f=>setTimeout(f,2500)))(()=>setTimeout(loadPdfLib,1500));
+{const _mp=makePdf;makePdf=function(){if(!window.jspdf){loadPdfLib();}return _mp.apply(this,arguments)}}
+// 3) Save / Send / Approve buttons show they are working and cannot be tapped twice
+const BUSY=new Set();
+document.addEventListener('click',e=>{const b=e.target.closest('button.pri,.mfoot button.pri,.bar button.pri');if(!b||b.disabled||b.id==='x'||b.classList.contains('busy'))return;
+ b.classList.add('busy');b.setAttribute('aria-busy','true');BUSY.add(b);setTimeout(()=>unbusy(b),4000)},true);
+function unbusy(b){b.classList.remove('busy');b.removeAttribute('aria-busy');BUSY.delete(b)}
+{const _t=toast;toast=function(){BUSY.forEach(unbusy);return _t.apply(this,arguments)}}
+{const _c=close;close=function(){BUSY.forEach(unbusy);return _c.apply(this,arguments)}}
+{const _md=modal;modal=function(){BUSY.forEach(unbusy);return _md.apply(this,arguments)}}
+{const _rn=render;render=function(){const r=_rn.apply(this,arguments);BUSY.forEach(b=>{if(!b.isConnected)BUSY.delete(b)});return r}}
+// 4) touch: no double-tap zoom delay, no sticky hover colours, instant pressed feedback
+{const st=document.createElement('style');st.id='v54touch';st.textContent=`
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+button,a,input,select,textarea,label,[data-view],.ni,.tsx,.uc,.kpi,.hcard[data-go]{touch-action:manipulation}
+button,.btn,.ni,.uc,.tsx,.msx{transition:transform .08s ease,background-color .12s ease,box-shadow .12s ease!important;-webkit-user-select:none;user-select:none}
+button:active:not(:disabled),.btn:active,.ni:active,.tsx:active,.uc:active,.msx:active{transform:scale(.97);filter:brightness(.96)}
+:is(#root,#ov) button.pri:active:not(:disabled){transform:scale(.97)}
+button.busy{position:relative;pointer-events:none;opacity:.85}
+button.busy::after{content:"";width:14px;height:14px;margin-inline-start:8px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;display:inline-block;vertical-align:-2px;animation:v54spin .7s linear infinite}
+@keyframes v54spin{to{transform:rotate(360deg)}}
+@media (hover:none){
+ button:not(.pri):not(.danger):not(.uc):not(.ni):not(.link):hover:not(:disabled){background:var(--card)!important;border-color:var(--line2)!important}
+ button.pri:hover:not(:disabled){transform:none}
+ .side .ni:hover{background:transparent!important}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+.tvwrap,.wrap,.sbres,.tsr,.upr{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+img{content-visibility:auto}`;document.head.appendChild(st)}
+// 5) passive touch listeners so scrolling never waits for the app
+document.addEventListener('touchstart',()=>{},{passive:true});
+
 // ---------- start
 {const d=new Date();S.cur=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
 applyDoc();

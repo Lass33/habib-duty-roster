@@ -838,7 +838,7 @@ service cloud.firestore {
       }
       // ----- v52: the super admin may fill and empty DEMO hospitals with sample data (never real hospitals)
       match /{coll}/{doc=**} {
-        allow write: if isSuper() && get(/databases/$(database)/documents/hospitals/$(h)).data.get('plan', {}).get('status', '') == 'demo';
+        allow read, write: if isSuper() && get(/databases/$(database)/documents/hospitals/$(h)).data.get('plan', {}).get('status', '') == 'demo';
       }
       match /claimcfg/{id} {
         allow read: if adminOf(h) || finOf(h);

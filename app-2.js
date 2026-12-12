@@ -344,7 +344,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
 }});
 
 // ---------- accounts, roles and live data (Firebase)
-const APPV='v52',FBV='10.12.2',LOGIN_DOMAIN='example.com';
+const APPV='v54',FBV='10.12.2',LOGIN_DOMAIN='example.com';
 const FBC=window.FIREBASE_CONFIG||{};
 const C_=(c,d,h,hrs,cat)=>({c,d,h,hrs,cat,min:0});
 const DEFAULT_CODES=[C_('D','Day shift','8:00-20:00',12,'day'),C_('E','Evening shift','10:00-22:00',12,'evening'),C_('N','Night shift','20:00-8:00',12,'night'),C_('AD','Admin day','9:00-19:00',10,'admin'),C_('OR','Orientation','',0,'admin'),C_('AL','Annual leave','',0,'leave'),C_('EL','Eid leave','',0,'leave'),C_('EmL','Emergency leave','',0,'leave'),C_('SL','Sick leave','',0,'leave'),C_('OFF','Off request','',0,'off')];

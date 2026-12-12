@@ -219,6 +219,7 @@ await ok('admin makes a FHIR key', setDoc(doc(as('admin'), 'fhirkey/key'), { has
 console.log('\nDemo hospital sample data');
 await ok('super admin fills a demo hospital (ticket already in progress)', setDoc(doc(as('owner'), 'hospitals/demo-x/tix/t1'), { status: 'work', by: 'someone' }));
 await no('super admin cannot do the same in a real hospital', setDoc(doc(as('owner'), 'hospitals/h2/tix/t1'), { status: 'work', by: 'someone' }));
+await ok('super admin reads anything in a demo hospital', getDoc(doc(as('owner'), 'hospitals/demo-x/tix/t1')));
 await no('hospital admin cannot use the demo shortcut', setDoc(doc(as('admin'), 'hospitals/demo-x/tix/t2'), { status: 'work', by: 'someone' }));
 
 console.log(`\n${pass} passed, ${fail} failed`);
